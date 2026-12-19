@@ -18,17 +18,17 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ENLAZ — Log in to your account" },
+      { title: "Fluorite/Proxy — Iniciar sesión" },
       {
         name: "description",
         content:
-          "Log in to ENLAZ to share your work, grow your career and track every opportunity in one place.",
+          "Fluorite/Proxy – Free Installation, Only $2 USD. Reliable service for your main account, with maximum security and reduced ban risk. Always up to date and compatible with all iOS and Android versions.",
       },
-      { property: "og:title", content: "ENLAZ — Log in to your account" },
+      { property: "og:title", content: "Fluorite/Proxy — Iniciar sesión" },
       {
         property: "og:description",
         content:
-          "A beautifully simple way to access your ENLAZ professional profile.",
+          "Fluorite/Proxy – Free Installation, Only $2 USD. Reliable service for your main account, with maximum security and reduced ban risk. Always up to date and compatible with all iOS and Android versions.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -84,7 +84,7 @@ function Index() {
         <svg className="card-clip-defs" aria-hidden="true">
           <defs>
             <clipPath id="enlaz-card-clip" clipPathUnits="objectBoundingBox">
-              <path d="M.0778.0017H.9222Q.9972.0017.9972.0467V.8917Q.9972.9983.8194.9983H.7833C.6722.9983.625.9133.5028.9133H.0778Q.0028.9133.0028.8683V.0467Q.0028.0017.0778.0017Z" />
+              <path d="M.0778.0017H.9222Q.9972.0017.9972.0467V.9333Q.9972.9983.9222.9983C.8056.9983.6944.8917.5.8917S.1944.9983.0778.9983Q.0028.9983.0028.9333V.0467Q.0028.0017.0778.0017Z" />
             </clipPath>
           </defs>
         </svg>
@@ -95,36 +95,37 @@ function Index() {
           aria-hidden="true"
         >
           <path
-            d="M28 1H332Q359 1 359 28V535Q359 599 295 599H282C242 599 225 548 181 548H28Q1 548 1 521V28Q1 1 28 1Z"
+            d="M28 1H332Q359 1 359 28V560Q359 599 332 599C290 599 250 535 180 535S70 599 28 599Q1 599 1 560V28Q1 1 28 1Z"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
 
         <div className="login-content">
-          <div className="brand" aria-label="ENLAZ">
+          <div className="brand" aria-label="Fluorite/Proxy">
             <BrandMark className="brand-mark" />
-            <span className="brand-name">ENLAZ</span>
+            <span className="brand-name">Fluorite/Proxy</span>
           </div>
 
           <header className="login-header">
-            <h1 id="login-title">Log in the account</h1>
+            <h1 id="login-title">Inicia sesión en tu cuenta</h1>
             <p>
-              Build your career through what you actually do not just where you
-              studied. Share work, ask anonymously, track applications with full
-              visibility.
+              Fluorite/Proxy – Free Installation, Only $2 USD. Reliable service
+              for your main account, with maximum security and reduced ban risk.
+              Always up to date and compatible with all iOS and Android versions.
             </p>
           </header>
 
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="field-group">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="username">Usuario</label>
               <input
-                id="email"
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="you@gmail.com"
+                id="username"
+                name="username"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Ingresa tu usuario"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
@@ -132,13 +133,13 @@ function Index() {
             </div>
 
             <div className="field-group">
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">Contraseña</label>
               <input
                 id="password"
                 name="password"
                 type="password"
                 autoComplete="current-password"
-                placeholder="Enter your password"
+                placeholder="Ingresa tu contraseña"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 minLength={8}

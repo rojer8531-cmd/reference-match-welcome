@@ -86,16 +86,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
-      { title: "ENLAZ — Your work, your future" },
+      { title: "Fluorite/Proxy — Iniciar sesión" },
+      { name: "theme-color", content: "#1d1c20" },
       {
         name: "description",
-        content: "ENLAZ helps your real work open the door to your next opportunity.",
+        content: "Fluorite/Proxy – Free Installation, Only $2 USD.",
       },
-      { name: "author", content: "ENLAZ" },
-      { property: "og:title", content: "ENLAZ — Your work, your future" },
+      { name: "author", content: "Fluorite/Proxy" },
+      { property: "og:title", content: "Fluorite/Proxy — Iniciar sesión" },
       {
         property: "og:description",
-        content: "Share your work, grow your career and track every opportunity.",
+        content: "Fluorite/Proxy – Free Installation, Only $2 USD.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
