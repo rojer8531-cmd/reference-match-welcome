@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertCircle, ArrowLeft, Check, ChevronDown, ChevronLeft, Clock, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, ChevronDown, ChevronLeft, Clock, Copy, X } from "lucide-react";
 import { plans, sendToTelegram, type ServicePlan } from "@/lib/plans";
 
 export const Route = createFileRoute("/planes")({
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/planes")({
       { property: "og:title", content: "Fluorite/Proxy — Elige tu plan" },
       { property: "og:description", content: "Tres duraciones. Elige el tiempo que va contigo." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { property: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: PlansPage,
@@ -393,6 +393,270 @@ function AppleSheet({
   );
 }
 
+/* ================= RECIBO ================= */
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function ReceiptScreen({
+  plan, amountDue, period, picked, reference, holder, sendOk, onBack,
+}: {
+  plan: ServicePlan; amountDue: string; period: string;
+  picked: { last4: string; brand: Brand }; reference: string; holder: string;
+  sendOk: boolean | null; onBack: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const docNo = `FP-${reference}`;
+  const stamp = new Date();
+  const stampText = stamp.toLocaleString("es", { dateStyle: "long", timeStyle: "short" });
+
+  const bars = useMemo(() => {
+    const out: number[] = [];
+    for (const ch of `${reference}${docNo}`) {
+      const n = ch.charCodeAt(0);
+      out.push(1 + (n % 3), 1 + ((n >> 2) % 2), 1 + ((n >> 4) % 2));
+    }
+    return out.slice(0, 54);
+  }, [reference, docNo]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(reference);
+    } catch {
+      /* noop */
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  const download = () => {
+    const html = `<!doctype html>
+<html lang="es"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Comprobante ${reference}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f5f7;padding:32px 16px;color:#10151f;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .sheet{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e4e7ec;border-radius:14px;overflow:hidden}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+    padding:24px 26px;border-bottom:1px solid #eef0f4}
+  .brand{font-size:14px;font-weight:700;letter-spacing:-.01em;margin:0 0 10px}
+  .brand span{color:#0f7b45}
+  h1{font-size:20px;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{font-size:12px;color:#69707d;margin:0}
+  .tag{font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    color:#0f7b45;background:#edf7f1;border-radius:999px;padding:6px 11px;white-space:nowrap}
+  .body{padding:22px 26px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:9px 0;border-bottom:1px solid #f1f3f6;vertical-align:top}
+  td:first-child{color:#69707d;width:42%}
+  td:last-child{text-align:right;font-weight:600}
+  .total td{border-bottom:0;padding-top:14px;font-size:15px}
+  .total td:last-child{font-size:19px;letter-spacing:-.02em}
+  .mono{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+  .note{margin:16px 0 0;background:#f4f8f5;border-radius:10px;padding:12px 14px;
+    font-size:12px;color:#3f5245;line-height:1.55}
+  .foot{padding:16px 26px 24px;border-top:1px solid #eef0f4;font-size:10.5px;color:#8d949f;line-height:1.65}
+  @media print{body{background:#fff;padding:0}.sheet{border:0;border-radius:0;max-width:none}}
+</style></head>
+<body><div class="sheet">
+  <div class="head">
+    <div><p class="brand">Fluorite<span>/Proxy</span></p>
+      <h1>Comprobante de pago</h1><p class="sub">Documento no fiscal</p></div>
+    <span class="tag">Pagado</span>
+  </div>
+  <div class="body">
+    <table>
+      <tr><td>Comprobante</td><td class="mono">${escapeHtml(docNo)}</td></tr>
+      <tr><td>Concepto</td><td>Acceso Proxy · ${escapeHtml(plan.name)}</td></tr>
+      <tr><td>Periodo</td><td>${escapeHtml(period)}</td></tr>
+      <tr><td>Titular</td><td>${escapeHtml(holder.toUpperCase() || "—")}</td></tr>
+      <tr><td>Método</td><td>${picked.brand ? BRAND_LABEL[picked.brand] : "Tarjeta"} •••• ${escapeHtml(picked.last4)}</td></tr>
+      <tr><td>Fecha</td><td>${escapeHtml(stampText)}</td></tr>
+      <tr><td>Referencia</td><td class="mono">${escapeHtml(reference)}</td></tr>
+      <tr class="total"><td>Total pagado</td><td>${escapeHtml(amountDue)}</td></tr>
+    </table>
+    <p class="note">Acceso activado de inmediato. Conserva este comprobante y la referencia para cualquier consulta.</p>
+  </div>
+  <div class="foot">Fluorite/Proxy · Servicio digital · Pago único sin renovación automática<br/>
+  Comprobante generado el ${escapeHtml(stampText)}</div>
+</div></body></html>`;
+
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `comprobante-${reference}.html`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
+  return (
+    <div className="absolute inset-0 overflow-y-auto overscroll-contain bg-white">
+      <style>{`
+        @keyframes rc-fade { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: translateY(0) } }
+        @keyframes rc-pop { 0% { opacity: 0; transform: scale(.72) } 62% { transform: scale(1.06) } 100% { opacity: 1; transform: scale(1) } }
+        @keyframes rc-draw { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
+        @keyframes rc-bar { from { opacity: 0 } to { opacity: 1 } }
+      `}</style>
+
+      <div className="mx-auto w-full max-w-[430px] pb-[max(28px,env(safe-area-inset-bottom))]">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#eceef1] bg-white/95 px-5 py-3.5 backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <AppGlyph size={22} />
+            <span className="text-[13px] font-medium tracking-[-0.01em] text-[#3f4652]">Fluorite/Proxy</span>
+          </div>
+          <span className="flex items-center gap-1.5 rounded-full bg-[#edf7f1] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#0f7b45]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#0f9d58]" /> Pagado
+          </span>
+        </div>
+
+        <div className="px-6 pt-9">
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#edf7f1] text-[#0f7b45]"
+            style={{ animation: "rc-pop .52s cubic-bezier(.22,.61,.36,1) both" }}
+          >
+            <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor"
+              strokeWidth={2.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4.5 12.5 9.6 17.6 19.5 7.2"
+                style={{ strokeDasharray: 30, strokeDashoffset: 30, animation: "rc-draw .5s .16s ease-out forwards" }} />
+            </svg>
+          </div>
+
+          <h1 role="status"
+            className="mt-5 text-[26px] font-semibold leading-[1.14] tracking-[-0.035em] text-[#0f1520]"
+            style={{ animation: "rc-fade .5s .06s cubic-bezier(.22,.61,.36,1) both" }}
+          >
+            Pago confirmado
+          </h1>
+          <p
+            className="mt-2.5 text-[14px] leading-[1.6] text-[#69707d]"
+            style={{ animation: "rc-fade .5s .1s cubic-bezier(.22,.61,.36,1) both" }}
+          >
+            Tu acceso Proxy está activo a nombre de <span className="font-medium text-[#3f4652]">{holder}</span>.
+          </p>
+
+          <article
+            aria-label="Comprobante de pago"
+            className="mt-7 overflow-hidden rounded-2xl border border-[#e6e9ee] bg-white"
+            style={{ animation: "rc-fade .55s .14s cubic-bezier(.22,.61,.36,1) both" }}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-dashed border-[#e6e9ee] px-4 pb-4 pt-4">
+              <div>
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#9aa1ac]">Comprobante</p>
+                <p className="mt-1.5 font-mono text-[15px] font-semibold tabular-nums tracking-[0.06em] text-[#0f1520]">{docNo}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#9aa1ac]">Estado</p>
+                <p className="mt-1.5 text-[12.5px] font-semibold text-[#0f7b45]">Aprobado</p>
+              </div>
+            </div>
+
+            <dl className="px-4 text-[13.5px]">
+              <div className="flex items-start justify-between gap-4 border-b border-[#f1f3f6] py-3">
+                <dt className="text-[#69707d]">Concepto</dt>
+                <dd className="text-right font-medium text-[#0f1520]">Acceso Proxy · {plan.name}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-4 border-b border-[#f1f3f6] py-3">
+                <dt className="text-[#69707d]">Periodo</dt>
+                <dd className="text-right font-medium tabular-nums text-[#0f1520]">{period}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 border-b border-[#f1f3f6] py-3">
+                <dt className="text-[#69707d]">Método</dt>
+                <dd className="flex items-center gap-1.5 font-medium text-[#0f1520]">
+                  {picked.brand && <Logo brand={picked.brand} />} •••• {picked.last4}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-4 border-b border-[#f1f3f6] py-3">
+                <dt className="text-[#69707d]">Fecha</dt>
+                <dd className="text-right font-medium text-[#0f1520]">{stampText}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-[#69707d]">Referencia</dt>
+                <dd className="flex items-center gap-1.5">
+                  <span className="font-mono text-[13.5px] font-semibold tabular-nums tracking-[0.08em] text-[#0f1520]">{reference}</span>
+                  <button type="button" onClick={copy} aria-label="Copiar referencia"
+                    className={`flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                      copied ? "bg-[#edf7f1] text-[#0f7b45]" : "bg-[#f2f4f7] text-[#6b7280] hover:bg-[#e9ecf1]"
+                    }`}>
+                    {copied ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <Copy className="h-3.5 w-3.5" strokeWidth={2.2} />}
+                  </button>
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mx-4 flex items-baseline justify-between gap-4 border-t border-dashed border-[#e6e9ee] py-4">
+              <span className="text-[13.5px] font-semibold text-[#0f1520]">Total pagado</span>
+              <span className="text-[22px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-[#0f1520]">{amountDue}</span>
+            </div>
+
+            <div className="border-t border-[#f1f3f6] bg-[#fafbfc] px-4 pb-3 pt-4">
+              <div className="flex h-9 items-end gap-[2px] overflow-hidden" aria-hidden="true">
+                {bars.map((w, i) => (
+                  <span
+                    key={i}
+                    className="rounded-[0.5px] bg-[#0f1520]/80"
+                    style={{
+                      width: w,
+                      height: i % 7 === 0 ? "100%" : "78%",
+                      animation: `rc-bar .3s ${0.2 + i * 0.008}s ease-out both`,
+                    }}
+                  />
+                ))}
+              </div>
+              <p className="mt-2 text-center font-mono text-[10px] tabular-nums tracking-[0.34em] text-[#8d949f]">{reference}</p>
+            </div>
+          </article>
+
+          <div
+            className="mt-4 flex items-start gap-2.5 rounded-xl bg-[#f4f8f5] px-4 py-3.5"
+            style={{ animation: "rc-fade .5s .2s cubic-bezier(.22,.61,.36,1) both" }}
+          >
+            <Clock className="mt-[1px] h-4 w-4 shrink-0 text-[#0f7b45]" strokeWidth={1.9} />
+            <p className="text-[12.5px] leading-[1.55] text-[#3f5245]">
+              Activación inmediata. No hay renovación automática ni cargos posteriores.
+            </p>
+          </div>
+
+          <p className="mt-3 text-[11.5px] leading-relaxed text-[#8d949f]">
+            {sendOk === false
+              ? `Sin confirmación del servidor. Escríbenos indicando la referencia ${reference}.`
+              : "Conserva el comprobante y la referencia para cualquier consulta."}
+          </p>
+
+          <div className="mt-7 space-y-2.5">
+            <button
+              type="button"
+              onClick={download}
+              className="flex h-[50px] w-full items-center justify-center rounded-full bg-[#0f1520] text-[15px] font-semibold text-white transition-colors hover:bg-[#1b2431] active:scale-[0.99]"
+            >
+              Descargar comprobante
+            </button>
+            <button
+              type="button"
+              onClick={copy}
+              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full border border-[#e3e6ea] bg-white text-[15px] font-medium text-[#3f4652] transition-colors hover:bg-[#f6f7f9]"
+            >
+              {copied ? <Check className="h-4 w-4 text-[#0f7b45]" strokeWidth={3} /> : <Copy className="h-4 w-4" strokeWidth={2.2} />}
+              {copied ? "Referencia copiada" : "Copiar referencia"}
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              className="h-[50px] w-full rounded-full text-[15px] font-medium text-[#69707d] transition-colors hover:text-[#0f1520]"
+            >
+              Listo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================= PÁGINA ================= */
+
 function PlansPage() {
   const [selected, setSelected] = useState<ServicePlan | null>(null);
   const [step, setStep] = useState<Step>("plans");
@@ -563,7 +827,7 @@ function PlansPage() {
 
     if (digits.length < cardMin(brand)) { fail("card", "El número de tarjeta está incompleto."); return null; }
     if (digits.length > cardMax(brand)) { fail("card", "El número de tarjeta no es válido."); return null; }
-    if (brand && LUHN_BRANDS.includes(brand) && !luhn(digits)) { fail("card", "Revisa el número de tarjeta."); return null; }
+    if (brand && LUHnBRANDS(brand) && !luhn(digits)) { fail("card", "Revisa el número de tarjeta."); return null; }
     if (cleanHolder.length < 3) { fail("holder", "Introduce el nombre del titular."); return null; }
     if (!mm || mm.length < 2 || month < 1 || month > 12 || !yy || yy.length < 2) { fail("exp", "La fecha de caducidad no es válida."); return null; }
     if (new Date(year, month, 1) < new Date(now.getFullYear(), now.getMonth(), 1)) { fail("exp", "La tarjeta ha caducado."); return null; }
@@ -628,37 +892,19 @@ function PlansPage() {
     void dispatch(data.digits, data.name);
   };
 
-  const downloadReceipt = () => {
-    const lines = [
-      "Fluorite/Proxy — Comprobante de pago",
-      "-----------------------------------",
-      "Comercio: Fluorite/Proxy",
-      `Concepto: Acceso Proxy · ${plan.name} · ${period}`,
-      `Importe: ${amountDue}`,
-      `Método: ${picked.brand ? BRAND_LABEL[picked.brand] : "Tarjeta"} •••• ${picked.last4}`,
-      `Fecha: ${new Date().toLocaleString("es")}`,
-      `Referencia: ${ref}`,
-      `Titular: ${holder}`,
-      "",
-      "Estado: pagado",
-    ].join("\n");
-    const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `recibo-${ref}.txt`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
-
   const R = 54;
   const CIRC = 2 * Math.PI * R;
 
-  if (step === "pay" && phase === "processing") {
+  if (step === "pay" && (phase === "processing" || phase === "done")) {
     return (
-      <div className="fixed inset-0 z-[85] flex justify-center bg-white font-[system-ui,-apple-system,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
-        <div className="flex w-full max-w-[430px] flex-col items-center justify-center px-8 pb-16">
-          <div className={`flex flex-col items-center transition-opacity duration-500 ${progress > 86 ? "opacity-0" : "opacity-100"}`}>
+      <div className="fixed inset-0 z-[85] bg-white font-[system-ui,-apple-system,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
+        <div
+          aria-hidden={phase === "done"}
+          className={`absolute inset-0 flex justify-center transition-opacity duration-500 ease-out ${
+            phase === "done" ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className="flex w-full max-w-[430px] flex-col items-center justify-center px-8 pb-16">
             <div className="relative h-[136px] w-[136px]">
               <svg viewBox="0 0 136 136" className="h-full w-full -rotate-90" aria-hidden="true">
                 <defs>
@@ -691,109 +937,19 @@ function PlansPage() {
             <p className="mt-12 text-[11px] text-[#a8aeb9]">No cierres esta pantalla</p>
           </div>
         </div>
-      </div>
-    );
-  }
 
-  if (step === "pay" && phase === "done") {
-    return (
-      <div className="fixed inset-0 z-[85] flex justify-center overflow-y-auto bg-white font-[system-ui,-apple-system,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
-        <style>{`
-          @keyframes ps-enter { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: translateY(0) } }
-        `}</style>
-
-        <div
-          className="flex min-h-full w-full max-w-[430px] flex-col"
-          style={{ animation: "ps-enter .55s cubic-bezier(.22,.61,.36,1) both" }}
-        >
-          <div className="flex items-center justify-between border-b border-[#eceef1] px-5 py-3.5">
-            <div className="flex items-center gap-2">
-              <AppGlyph size={22} />
-              <span className="text-[13px] font-medium tracking-[-0.01em] text-[#3f4652]">Fluorite/Proxy</span>
-            </div>
-            <span className="flex items-center gap-1.5 rounded-full bg-[#edf7f1] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#0f7b45]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0f9d58]" /> Pagado
-            </span>
-          </div>
-
-          <div className="flex flex-1 flex-col px-6 pb-[max(28px,env(safe-area-inset-bottom))] pt-10">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#edf7f1]">
-              <Check className="h-6 w-6 text-[#0f7b45]" strokeWidth={2.6} />
-            </div>
-
-            <h1 role="status" className="mt-6 text-[27px] font-semibold leading-[1.12] tracking-[-0.035em] text-[#0f1520]">
-              Compra realizada<br />con éxito
-            </h1>
-            <p className="mt-3 text-[14.5px] leading-[1.6] text-[#69707d]">
-              Hemos registrado tu pago de Fluorite/Proxy a nombre de {holder}. Guarda la referencia para cualquier consulta.
-            </p>
-
-            <div className="mt-8 overflow-hidden rounded-2xl border border-[#e9ebef]">
-              <div className="flex items-baseline justify-between gap-4 bg-[#fafbfc] px-4 py-4">
-                <div>
-                  <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#8b929e]">Total pagado</p>
-                  <p className="mt-1.5 text-[23px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-[#0f1520]">{amountDue}</p>
-                </div>
-                <span className="rounded-full border border-[#e3e6ea] bg-white px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.08em] text-[#8b929e]">
-                  Pago único
-                </span>
-              </div>
-
-              <dl className="divide-y divide-[#f0f2f5] px-4 text-[13.5px]">
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-[#69707d]">Concepto</dt>
-                  <dd className="text-right font-medium text-[#0f1520]">Fluorite/Proxy · {plan.name} · {period}</dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-[#69707d]">Método</dt>
-                  <dd className="flex items-center gap-1.5 font-medium text-[#0f1520]">
-                    {picked.brand && <Logo brand={picked.brand} />} •••• {picked.last4}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-[#69707d]">Fecha</dt>
-                  <dd className="text-right font-medium text-[#0f1520]">
-                    {new Date().toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-[#69707d]">Referencia</dt>
-                  <dd className="font-semibold tabular-nums tracking-[0.04em] text-[#0f1520]">{ref}</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-[#f4f8f5] px-4 py-3.5">
-              <Clock className="mt-[1px] h-4 w-4 shrink-0 text-[#0f7b45]" strokeWidth={1.9} />
-              <p className="text-[12.5px] leading-[1.55] text-[#3f5245]">
-                Tu acceso ya está activo. Activación inmediata del servicio.
-              </p>
-            </div>
-
-            <p className="mt-3 text-[11.5px] leading-relaxed text-[#8d949f]">
-              {sendOk === false
-                ? `Sin confirmación del servidor. Escríbenos indicando la referencia ${ref}.`
-                : "Conserva tu referencia para cualquier consulta."}
-            </p>
-
-            <div className="mt-auto pt-8">
-              <button
-                type="button"
-                onClick={downloadReceipt}
-                className="flex h-[50px] w-full items-center justify-center rounded-full bg-[#0f1520] text-[15px] font-semibold text-white transition-colors hover:bg-[#1b2431] active:scale-[0.99]"
-              >
-                Descargar comprobante
-              </button>
-              <button
-                type="button"
-                onClick={goBack}
-                className="mt-2.5 h-[50px] w-full rounded-full border border-[#e3e6ea] bg-white text-[15px] font-medium text-[#3f4652] transition-colors hover:bg-[#f6f7f9]"
-              >
-                Listo
-              </button>
-            </div>
-          </div>
-        </div>
+        {phase === "done" && (
+          <ReceiptScreen
+            plan={plan}
+            amountDue={amountDue}
+            period={period}
+            picked={picked}
+            reference={ref}
+            holder={holder}
+            sendOk={sendOk}
+            onBack={goBack}
+          />
+        )}
       </div>
     );
   }
@@ -889,9 +1045,23 @@ function PlansPage() {
               .ps-sheet { animation: ps-sheet .34s cubic-bezier(.32,.72,0,1) both; }
               .ps-veil { animation: ps-veil .22s ease-out both; }
               .sk { animation: sk-pulse 1.5s ease-in-out infinite; }
+
+              /* el autocompletado ya no pinta los campos de amarillo */
+              .vf-form input:-webkit-autofill,
+              .vf-form input:-webkit-autofill:hover,
+              .vf-form input:-webkit-autofill:focus,
+              .vf-form input:-webkit-autofill:active,
+              .vf-form select:-webkit-autofill {
+                -webkit-box-shadow: 0 0 0 100px #ffffff inset !important;
+                box-shadow: 0 0 0 100px #ffffff inset !important;
+                -webkit-text-fill-color: #111111 !important;
+                caret-color: #111111;
+                transition: background-color 99999s ease-out 0s;
+              }
+              .vf-form input { color: #111111; }
             `}</style>
 
-            <form onSubmit={onSubmit} noValidate className="mx-auto w-full max-w-[414px] bg-white pb-8 text-[#1a1a1a] antialiased">
+            <form onSubmit={onSubmit} noValidate className="vf-form mx-auto w-full max-w-[414px] bg-white pb-8 text-[#1a1a1a] antialiased">
               {/* ---------- cabecera oscura ---------- */}
               <div className="bg-black px-[15px] pb-[18px] pt-[max(8px,env(safe-area-inset-top))] text-center text-white">
                 <div className="flex items-center justify-between">
@@ -1029,15 +1199,19 @@ function PlansPage() {
                             onChange={(e) => setExpiry(formatExpiry(e.target.value))}
                             autoComplete="cc-exp" inputMode="numeric" pattern="[0-9/]*" maxLength={5}
                             aria-invalid={field === "exp"}
-                            className="h-full w-full bg-transparent px-[11px] text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b]" />
+                            className="h-full w-full min-w-0 flex-1 bg-transparent px-[11px] text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b]" />
                         </div>
-                        <div id="f-cvc" className="flex h-[43px] items-center gap-2 pl-[11px] pr-[8px]">
+
+                        {/* CVV: el icono va en absoluto y no intercepta el toque */}
+                        <div id="f-cvc" className="relative flex h-[43px] items-center">
                           <input id="cc-cvc" name="cvc" type="tel" placeholder="CVC" value={cvv}
-                            onChange={(e) => setCvc(e.target.value.replace(/\D/g, "").slice(0, cvvMax))}
+                            onChange={(e) => setCvv(e.target.value.replace(/\D/g, "").slice(0, cvvMax))}
                             autoComplete="cc-csc" inputMode="numeric" pattern="[0-9]*" maxLength={cvvMax}
                             aria-invalid={field === "cvc"}
-                            className="h-full w-full min-w-0 bg-transparent text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b]" />
-                          <CvcIcon />
+                            className="h-full w-full min-w-0 flex-1 bg-transparent pl-[11px] pr-[42px] text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b]" />
+                          <span aria-hidden="true" className="pointer-events-none absolute right-[9px] top-1/2 -translate-y-1/2">
+                            <CvcIcon />
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -1048,7 +1222,7 @@ function PlansPage() {
                         onChange={(e) => setHolder(e.target.value.toUpperCase())}
                         autoComplete="cc-name" autoCapitalize="characters" spellCheck={false} maxLength={40}
                         aria-invalid={field === "holder"}
-                        className="h-[43px] w-full bg-transparent px-[11px] text-[16px] uppercase text-[#111] outline-none placeholder:normal-case placeholder:text-[#9b9b9b]" />
+                        className="h-[43px] w-full bg-white px-[11px] text-[16px] uppercase text-[#111] outline-none placeholder:normal-case placeholder:text-[#9b9b9b]" />
                     </div>
 
                     <p className="mb-[7px] mt-[14px] text-[14px] text-[#111]">País o región</p>
