@@ -1,14 +1,16 @@
-# Welcome to your Lovable project
+# Perfect Login Experience
+
+crea un login como la imagen uno utiliza el mismo diseño que quede Ultra mega perfecto cada icono tiene que ser igual el diseño, la comodidad que la pantalla no se acerque al escribir todo tiene que ser fluido perfecto cómodo y hermoso
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/1d3d253d-a6f2-4b0f-a5e6-e20e3eb4c63c).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +22,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
