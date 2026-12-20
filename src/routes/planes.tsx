@@ -815,20 +815,49 @@ function PlansPage() {
           {plans.map((plan, index) => {
             const isSelected = selected?.id === plan.id;
             return (
-              <article key={plan.id} className={`plan-card plan-card-${index + 1}`} data-selected={isSelected} aria-labelledby={`${plan.id}-title`}>
-                <div className="plan-identity">
+              <article
+                key={plan.id}
+                className={`plan-card plan-card-${index + 1}`}
+                data-selected={isSelected}
+                aria-labelledby={`${plan.id}-title`}
+                style={{ paddingTop: 14, paddingBottom: 12 }}
+              >
+                <div className="plan-identity" style={{ marginBottom: 8 }}>
                   <div className="plan-price"><strong>${plan.amountCents / 100}</strong><span>USD</span></div>
                   <h3 id={`${plan.id}-title`}>{plan.name} · {plan.durationDays} días</h3>
                 </div>
                 <div className="plan-copy">
                   <p>{plan.description}</p>
-                  <ul className="plan-features">
+                  <ul className="plan-features" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10, width: "100%" }}>
                     {[`${plan.durationDays} días de servicio`, "Instalación gratuita", "Compatible con iOS y Android", "Servicio siempre actualizado", plan.detail].map((feature) => (
-                      <li key={feature}>{feature}</li>
+                      <li
+                        key={feature}
+                        style={{ display: "flex", alignItems: "flex-start", gap: 7, width: "100%", flex: "1 1 100%" }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            width: 14,
+                            height: 14,
+                            flex: "0 0 14px",
+                            marginTop: 2,
+                            borderRadius: 999,
+                            background: "rgba(140,140,140,0.22)",
+                          }}
+                        >
+                          <Check size={9} strokeWidth={3} />
+                        </span>
+                        <span style={{ display: "block", flex: "1 1 auto", minWidth: 0, width: "auto", height: "auto" }}>
+                          {feature}
+                        </span>
+                      </li>
                     ))}
                   </ul>
                 </div>
-                <div className="plan-action">
+                <div className="plan-action" style={{ marginTop: 12 }}>
                   <button type="button" aria-pressed={isSelected} onClick={() => openCheckout(plan)}>
                     Seleccionar {isSelected && <Check size={14} />}
                   </button>
