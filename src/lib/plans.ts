@@ -1,4 +1,3 @@
-
 export const plans = [
   {
     id: "fluorite-5-days",
