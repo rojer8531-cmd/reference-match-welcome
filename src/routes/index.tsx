@@ -69,7 +69,7 @@ function Index() {
     <main className="login-scene" data-ready={ready ? "true" : "false"}>
       <img
         className="login-background"
-        src="/enlaz-portrait.png"
+        src="/IMG_1243.jpeg"
         alt="Black and white profile portrait"
         fetchPriority="high"
         draggable={false}
