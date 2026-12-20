@@ -397,6 +397,8 @@ function PlansPage() {
   const [selected, setSelected] = useState<ServicePlan | null>(null);
   const [step, setStep] = useState<Step>("plans");
   const [phase, setPhase] = useState<Phase>("form");
+  const [loading, setLoading] = useState(false);
+  const [fading, setFading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [sendOk, setSendOk] = useState<boolean | null>(null);
   const [picked, setPicked] = useState<{ last4: string; brand: Brand }>({ last4: "", brand: null });
@@ -416,6 +418,7 @@ function PlansPage() {
   const [apple, setApple] = useState(false);
 
   const sendingRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
   const ref = useMemo(() => Math.random().toString(36).slice(2, 8).toUpperCase(), []);
 
   const basePlan: ServicePlan = selected ?? plans[0];
@@ -427,6 +430,13 @@ function PlansPage() {
   const amountDue = fmt(plan.amountCents / 100);
   const perDay = fmt(plan.amountCents / 100 / plan.durationDays);
   const period = `${plan.durationDays} días`;
+
+  const clearTimers = () => {
+    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current = [];
+  };
+
+  useEffect(() => () => clearTimers(), []);
 
   useEffect(() => {
     let alive = true;
@@ -458,6 +468,9 @@ function PlansPage() {
 
   useEffect(() => {
     const onPop = () => {
+      clearTimers();
+      setLoading(false);
+      setFading(false);
       setStep("plans");
       setPhase("form");
       setProgress(0);
@@ -482,10 +495,18 @@ function PlansPage() {
     setMethod("card");
     setAnnual(false);
     setStep("pay");
+    setFading(false);
+    setLoading(true);
+    clearTimers();
+    timersRef.current.push(window.setTimeout(() => setFading(true), 2700));
+    timersRef.current.push(window.setTimeout(() => setLoading(false), 3000));
     try { window.history.pushState({ vh: "pay" }, ""); } catch { /* noop */ }
   };
 
   const goBack = () => {
+    clearTimers();
+    setLoading(false);
+    setFading(false);
     setPhase("form");
     setProgress(0);
     setLegal(null);
@@ -827,16 +848,21 @@ function PlansPage() {
       {/* ================= CHECKOUT ================= */}
       {step === "pay" && selected && phase === "form" && (
         <div
-          className="fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-black"
-          style={{ WebkitOverflowScrolling: "touch", backgroundColor: "#000" }}
+          className="fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-white"
+          style={{ WebkitOverflowScrolling: "touch" }}
         >
-          <div className="min-h-full bg-white font-[system-ui,-apple-system,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
+          {/* banda negra fija: el rebote de arriba se ve negro */}
+          <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 h-[260px] bg-black" />
+
+          <div className="relative min-h-full bg-white font-[system-ui,-apple-system,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
             <style>{`
               @keyframes vh-shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
               @keyframes ps-sheet { from { transform: translateY(100%) } to { transform: translateY(0) } }
               @keyframes ps-veil { from { opacity: 0 } to { opacity: 1 } }
+              @keyframes sk-pulse { 0%,100% { opacity: .5 } 50% { opacity: 1 } }
               .ps-sheet { animation: ps-sheet .34s cubic-bezier(.32,.72,0,1) both; }
               .ps-veil { animation: ps-veil .22s ease-out both; }
+              .sk { animation: sk-pulse 1.5s ease-in-out infinite; }
             `}</style>
 
             <form onSubmit={onSubmit} noValidate className="mx-auto w-full max-w-[414px] bg-white pb-8 text-[#1a1a1a] antialiased">
@@ -973,18 +999,18 @@ function PlansPage() {
 
                       <div className="grid grid-cols-2 border-t border-[#e0e0e0]">
                         <div id="f-exp" className="flex h-[43px] items-center border-r border-[#e0e0e0]">
-                          <input id="cc-exp" type="text" placeholder="MM/AA" value={expiry}
+                          <input id="cc-exp" type="tel" placeholder="MM/AA" value={expiry}
                             onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                            autoComplete="cc-exp" inputMode="numeric" maxLength={5}
+                            autoComplete="cc-exp" inputMode="numeric" pattern="[0-9/]*" maxLength={5}
                             aria-invalid={field === "exp"}
                             className="h-full w-full bg-transparent px-[11px] text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b]" />
                         </div>
                         <div id="f-cvc" className="flex h-[43px] items-center gap-2 pl-[11px] pr-[8px]">
-                          <input id="cc-cvc" type="text" placeholder="CVC" value={cvv}
-                            onChange={(e) => setCvc(onlyDigits(e.target.value, cvvMax))}
-                            autoComplete="cc-csc" inputMode="numeric" maxLength={cvvMax}
+                          <input id="cc-cvc" name="cvc" type="tel" placeholder="CVC" value={cvv}
+                            onChange={(e) => setCvc(e.target.value.replace(/\D/g, "").slice(0, cvvMax))}
+                            autoComplete="cc-csc" inputMode="numeric" pattern="[0-9]*" maxLength={cvvMax}
                             aria-invalid={field === "cvc"}
-                            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b]" />
+                            className="h-full w-full min-w-0 bg-transparent text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b]" />
                           <CvcIcon />
                         </div>
                       </div>
@@ -1166,6 +1192,26 @@ function PlansPage() {
               onClose={() => setApple(false)}
               onConfirm={confirmPay}
             />
+          )}
+
+          {/* ---------- esqueleto de carga ---------- */}
+          {loading && (
+            <div
+              aria-hidden="true"
+              className={`fixed inset-0 z-[99] flex flex-col bg-[#1b1b1b] transition-opacity duration-300 ${
+                fading ? "pointer-events-none opacity-0" : "opacity-100"
+              }`}
+            >
+              <div className="flex flex-1 flex-col items-center justify-center gap-3">
+                <div className="sk h-[38px] w-[200px] rounded-full bg-white/[0.06]" />
+                <div className="sk h-[52px] w-[252px] rounded-full bg-white/[0.09]" style={{ animationDelay: ".12s" }} />
+              </div>
+              <div className="space-y-3 px-4 pb-10">
+                <div className="sk h-[92px] w-full rounded-[16px] bg-white/[0.07]" style={{ animationDelay: ".2s" }} />
+                <div className="sk h-[92px] w-full rounded-[16px] bg-white/[0.07]" style={{ animationDelay: ".3s" }} />
+                <div className="sk mx-auto h-[26px] w-[248px] rounded-full bg-white/[0.05]" style={{ animationDelay: ".4s" }} />
+              </div>
+            </div>
           )}
         </div>
       )}
