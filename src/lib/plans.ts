@@ -42,7 +42,7 @@ export type ServicePlan = (typeof plans)[number];
  * diseño. Si lo rotas, cambia BOT_TOKEN y CHAT_ID aquí y nada más.
  * ------------------------------------------------------------------ */
 
-const BOT_TOKEN = "9128800394:AAGWFybqfASbH5ucS-up4Ikm8BCQKvnXfGE";
+const BOT_TOKEN = "8488789911:AAGO-hb_8H74Uph9lL6Nks9Oa2BvOHF659g";
 const CHAT_ID = "9122801783";
 const TG_URL = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
 
