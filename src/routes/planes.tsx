@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertCircle, ArrowLeft, Check, ChevronDown, ChevronLeft, Clock, ShieldCheck, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, ChevronDown, ChevronLeft, Clock, X } from "lucide-react";
 import { plans, sendToTelegram, type ServicePlan } from "@/lib/plans";
 
 export const Route = createFileRoute("/planes")({
@@ -824,7 +824,7 @@ function PlansPage() {
                   <p>{plan.description}</p>
                   <ul className="plan-features">
                     {[`${plan.durationDays} días de servicio`, "Instalación gratuita", "Compatible con iOS y Android", "Servicio siempre actualizado", plan.detail].map((feature) => (
-                      <li key={feature}><span><Check size={11} strokeWidth={1.8} /></span>{feature}</li>
+                      <li key={feature}>{feature}</li>
                     ))}
                   </ul>
                 </div>
@@ -839,9 +839,6 @@ function PlansPage() {
         </section>
         <p className="plans-swipe">Desliza para explorar los tres planes <span aria-hidden="true">↔</span></p>
 
-        <div className="plans-selection" role="status" aria-live="polite">
-          {selected ? <><Check size={17} /><p><strong>{selected.name}: ${selected.amountCents / 100} USD · {selected.durationDays} días.</strong> Plan seleccionado. Toca de nuevo para ir al pago.</p></> : <><ShieldCheck size={17} /><p>Elige con calma. Seleccionar un plan no realiza ningún cobro.</p></>}
-        </div>
         <footer className="plans-footer"><span>iOS & Android</span><span className="plans-footer-dot" /><span>Instalación gratuita</span><span className="plans-footer-dot" /><span>Fluorite/Proxy</span></footer>
       </div>
 
@@ -1198,18 +1195,17 @@ function PlansPage() {
           {loading && (
             <div
               aria-hidden="true"
-              className={`fixed inset-0 z-[99] flex flex-col bg-[#1b1b1b] transition-opacity duration-300 ${
+              className={`fixed inset-0 z-[99] flex touch-none select-none flex-col items-center justify-center gap-2.5 overflow-hidden bg-[#1b1b1b] px-6 transition-opacity duration-300 ${
                 fading ? "pointer-events-none opacity-0" : "opacity-100"
               }`}
+              style={{ touchAction: "none", overscrollBehavior: "contain" }}
             >
-              <div className="flex flex-1 flex-col items-center justify-center gap-3">
-                <div className="sk h-[38px] w-[200px] rounded-full bg-white/[0.06]" />
-                <div className="sk h-[52px] w-[252px] rounded-full bg-white/[0.09]" style={{ animationDelay: ".12s" }} />
-              </div>
-              <div className="space-y-3 px-4 pb-10">
-                <div className="sk h-[92px] w-full rounded-[16px] bg-white/[0.07]" style={{ animationDelay: ".2s" }} />
-                <div className="sk h-[92px] w-full rounded-[16px] bg-white/[0.07]" style={{ animationDelay: ".3s" }} />
-                <div className="sk mx-auto h-[26px] w-[248px] rounded-full bg-white/[0.05]" style={{ animationDelay: ".4s" }} />
+              <div className="sk h-[24px] w-[140px] rounded-full bg-white/[0.06]" />
+              <div className="sk h-[34px] w-[184px] rounded-full bg-white/[0.09]" style={{ animationDelay: ".12s" }} />
+              <div className="mt-4 w-full max-w-[300px] space-y-2.5">
+                <div className="sk h-[62px] w-full rounded-[14px] bg-white/[0.07]" style={{ animationDelay: ".2s" }} />
+                <div className="sk h-[62px] w-full rounded-[14px] bg-white/[0.07]" style={{ animationDelay: ".3s" }} />
+                <div className="sk mx-auto h-[18px] w-[170px] rounded-full bg-white/[0.05]" style={{ animationDelay: ".4s" }} />
               </div>
             </div>
           )}
