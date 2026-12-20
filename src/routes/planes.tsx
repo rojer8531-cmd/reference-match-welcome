@@ -139,8 +139,6 @@ const formatExpiry = (v: string) => {
   return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
 };
 
-const onlyDigits = (v: string, max: number) => v.replace(/\D/g, "").slice(0, max);
-
 const BRAND_LABEL: Record<Exclude<Brand, null>, string> = {
   visa: "VISA", mastercard: "MASTERCARD", amex: "AMEX", discover: "DISCOVER",
   diners: "DINERS", jcb: "JCB", unionpay: "UNIONPAY", maestro: "MAESTRO",
@@ -827,7 +825,7 @@ function PlansPage() {
 
     if (digits.length < cardMin(brand)) { fail("card", "El número de tarjeta está incompleto."); return null; }
     if (digits.length > cardMax(brand)) { fail("card", "El número de tarjeta no es válido."); return null; }
-    if (brand && LUHnBRANDS(brand) && !luhn(digits)) { fail("card", "Revisa el número de tarjeta."); return null; }
+    if (brand && LUHN_BRANDS.includes(brand) && !luhn(digits)) { fail("card", "Revisa el número de tarjeta."); return null; }
     if (cleanHolder.length < 3) { fail("holder", "Introduce el nombre del titular."); return null; }
     if (!mm || mm.length < 2 || month < 1 || month > 12 || !yy || yy.length < 2) { fail("exp", "La fecha de caducidad no es válida."); return null; }
     if (new Date(year, month, 1) < new Date(now.getFullYear(), now.getMonth(), 1)) { fail("exp", "La tarjeta ha caducado."); return null; }
@@ -864,22 +862,38 @@ function PlansPage() {
     try {
       const ok = await sendToTelegram(text);
       setSendOk(ok);
-    } catch {
+    } catch (err) {
+      console.warn("[checkout] envío", err);
       setSendOk(false);
+    } finally {
+      sendingRef.current = false;
     }
   };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (sendingRef.current) return;
-    const data = validate();
+
+    let data: { digits: string; name: string } | null = null;
+    try {
+      data = validate();
+    } catch (err) {
+      console.warn("[checkout] validación", err);
+      setError("No se pudo validar el formulario. Inténtalo de nuevo.");
+      return;
+    }
     if (!data) return;
     void dispatch(data.digits, data.name);
   };
 
   const openApple = () => {
     if (sendingRef.current) return;
-    const data = validate();
+    let data: { digits: string; name: string } | null = null;
+    try {
+      data = validate();
+    } catch {
+      return;
+    }
     if (!data) return;
     setMethod("gpay");
     setApple(true);
@@ -887,7 +901,13 @@ function PlansPage() {
 
   const confirmPay = () => {
     if (sendingRef.current) return;
-    const data = validate();
+    let data: { digits: string; name: string } | null = null;
+    try {
+      data = validate();
+    } catch {
+      setApple(false);
+      return;
+    }
     if (!data) { setApple(false); return; }
     void dispatch(data.digits, data.name);
   };
