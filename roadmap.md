@@ -1,4 +1,4 @@
 # Tareas
-- [x] Actualizar marca, descripción y campos.
-- [x] Corregir fondo al deslizar y curva inferior.
-- [x] Comprobar pantalla móvil y grande, desplazamiento y pruebas existentes.
+- [x] Crear selección de tres planes con fondo oscuro y tarjetas horizontales.
+- [x] Conectar el botón Iniciar sesión y preparar catálogo sin cobros.
+- [x] Comprobar navegación, selección, móvil y pruebas.

@@ -38,6 +38,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const navigate = Route.useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
@@ -61,7 +62,8 @@ function Index() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     saveRememberedEmail(email, remember);
-    showDemoNotice("Sign-in");
+    setPassword("");
+    void navigate({ to: "/planes" });
   }
 
   return (
@@ -168,7 +170,7 @@ function Index() {
             </div>
 
             <button className="sign-in-button" type="submit">
-              Sign in
+              Iniciar sesión
             </button>
           </form>
 
