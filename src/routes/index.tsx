@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 
-import portrait from "@/assets/enlaz-portrait.png.asset.json";
 import {
   AppleIcon,
   BrandMark,
@@ -70,7 +69,7 @@ function Index() {
     <main className="login-scene" data-ready={ready ? "true" : "false"}>
       <img
         className="login-background"
-        src={portrait.url}
+        src="/enlaz-portrait.png"
         alt="Black and white profile portrait"
         fetchPriority="high"
         draggable={false}
