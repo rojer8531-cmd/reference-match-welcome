@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight, Check, Clock3, Layers3, Sparkles, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
 import { plans, type ServicePlan } from "@/lib/plans";
 
 export const Route = createFileRoute("/planes")({
@@ -19,53 +19,47 @@ export const Route = createFileRoute("/planes")({
 
 function PlansPage() {
   const [selected, setSelected] = useState<ServicePlan | null>(null);
-  const icons = [Clock3, Layers3, Sparkles];
 
   return (
     <main className="plans-scene">
       <div className="plans-ambient" aria-hidden="true" />
-      <div className="plans-watermark" aria-hidden="true">Fluorite</div>
       <div className="plans-shell">
         <nav className="plans-nav" aria-label="Navegación de planes">
           <Link to="/" className="plans-back"><ArrowLeft size={16} /> Volver al acceso</Link>
-          <span className="plans-nav-note">HECHO PARA TU RITMO</span>
+          <span className="plans-nav-note">Fluorite/Proxy</span>
         </nav>
 
         <header className="plans-header">
-          <span className="plans-kicker"><span /> SIMPLE. FLEXIBLE. TUYO.</span>
-          <h1>Fluorite<span>/</span>Proxy</h1>
-          <h2>Tu tiempo. Tu plan.</h2>
-          <p>Tres formas de empezar. Elige la duración que mejor va contigo.</p>
+          <h1>Fluorite<span>/Proxy</span></h1>
         </header>
 
         <section className="plans-list" aria-label="Planes disponibles">
           {plans.map((plan, index) => {
-            const Icon = icons[index] ?? Clock3;
             const isSelected = selected?.id === plan.id;
             return (
               <article key={plan.id} className={`plan-card plan-card-${index + 1}`} data-selected={isSelected} aria-labelledby={`${plan.id}-title`}>
                 <div className="plan-identity">
-                  <div className="plan-icon"><Icon size={22} strokeWidth={1.5} /></div>
-                  <span className="plan-eyebrow">{plan.eyebrow}</span>
-                  <h3 id={`${plan.id}-title`}>{plan.name}</h3>
-                  <span className="plan-duration"><Clock3 size={13} /> {plan.durationDays} días de servicio</span>
+                  <div className="plan-price"><strong>${plan.amountCents / 100}</strong><span>USD</span></div>
+                  <h3 id={`${plan.id}-title`}>{plan.name} · {plan.durationDays} días</h3>
                 </div>
                 <div className="plan-copy">
                   <p>{plan.description}</p>
-                  <span className="plan-detail"><Check size={14} />{plan.detail}</span>
+                  <ul className="plan-features">
+                    {[`${plan.durationDays} días de servicio`, "Instalación gratuita", "Compatible con iOS y Android", "Servicio siempre actualizado", plan.detail].map((feature) => (
+                      <li key={feature}><span><Check size={11} strokeWidth={1.8} /></span>{feature}</li>
+                    ))}
+                  </ul>
                 </div>
                 <div className="plan-action">
-                  {plan.durationDays === 30 && <span className="plan-value">MEJOR VALOR</span>}
-                  <div className="plan-price"><strong>${plan.amountCents / 100}</strong><span>USD</span></div>
-                  <span className="plan-period">por {plan.durationDays} días</span>
                   <button type="button" aria-pressed={isSelected} onClick={() => setSelected(plan)}>
-                    Seleccionar {isSelected ? <Check size={16} /> : <ArrowUpRight size={16} />}
+                    Seleccionar {isSelected && <Check size={14} />}
                   </button>
                 </div>
               </article>
             );
           })}
         </section>
+        <p className="plans-swipe">Desliza para explorar los tres planes <span aria-hidden="true">↔</span></p>
 
         <div className="plans-selection" role="status" aria-live="polite">
           {selected ? <><Check size={17} /><p><strong>{selected.name}: ${selected.amountCents / 100} USD · {selected.durationDays} días.</strong> Plan seleccionado. Los pagos aún no están disponibles; no se ha realizado ningún cobro.</p></> : <><ShieldCheck size={17} /><p>Elige con calma. Seleccionar un plan no realiza ningún cobro.</p></>}
