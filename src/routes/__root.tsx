@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { siteDescription } from "@/lib/site-media";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -90,13 +91,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#1d1c20" },
       {
         name: "description",
-        content: "Fluorite/Proxy – Free Installation, Only $2 USD.",
+        content: siteDescription,
       },
       { name: "author", content: "Fluorite/Proxy" },
       { property: "og:title", content: "Fluorite/Proxy — Iniciar sesión" },
       {
         property: "og:description",
-        content: "Fluorite/Proxy – Free Installation, Only $2 USD.",
+        content: siteDescription,
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

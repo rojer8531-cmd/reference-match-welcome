@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Keep AI plan recommendations in server functions backed by the AI Gateway SDK; the public interface sends only usage needs, never credentials or payment data.
+- Use absolute URLs based on the published asset host for shared media so exported Vercel deployments do not request Lovable-only paths from their own host.
+- Plan selection is not payment: never collect card numbers/CVV or mark payments successful without a real payment provider confirmation.

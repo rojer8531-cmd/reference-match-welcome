@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { LoginVideo } from "@/components/login-video";
+import { coverUrl, siteDescription } from "@/lib/site-media";
 
 import {
   AppleIcon,
@@ -21,16 +23,21 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Fluorite/Proxy – Free Installation, Only $2 USD. Reliable service for your main account, with maximum security and reduced ban risk. Always up to date and compatible with all iOS and Android versions.",
+          siteDescription,
       },
       { property: "og:title", content: "Fluorite/Proxy — Iniciar sesión" },
       {
         property: "og:description",
         content:
-          "Fluorite/Proxy – Free Installation, Only $2 USD. Reliable service for your main account, with maximum security and reduced ban risk. Always up to date and compatible with all iOS and Android versions.",
+          siteDescription,
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: coverUrl },
+      { property: "og:image:width", content: "1365" },
+      { property: "og:image:height", content: "768" },
+      { property: "og:image:alt", content: "Fluorite | Próxy" },
+      { name: "twitter:image", content: coverUrl },
     ],
   }),
   component: Index,
@@ -67,13 +74,7 @@ function Index() {
 
   return (
     <main className="login-scene" data-ready={ready ? "true" : "false"}>
-      <img
-        className="login-background"
-        src="/IMG_1243.jpeg"
-        alt="Black and white profile portrait"
-        fetchPriority="high"
-        draggable={false}
-      />
+      <LoginVideo />
       <div className="login-vignette" aria-hidden="true" />
 
       <div className="demo-label">
@@ -109,11 +110,7 @@ function Index() {
 
           <header className="login-header">
             <h1 id="login-title">Inicia sesión en tu cuenta</h1>
-            <p>
-              Fluorite/Proxy – Free Installation, Only $2 USD. Reliable service
-              for your main account, with maximum security and reduced ban risk.
-              Always up to date and compatible with all iOS and Android versions.
-            </p>
+            <p className="login-description">{siteDescription}</p>
           </header>
 
           <form className="login-form" onSubmit={handleSubmit}>

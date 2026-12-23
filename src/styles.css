@@ -637,3 +637,63 @@
     transition: none;
   }
 }
+
+/* Full-frame video: the dark surround blends with the scene, never cropping footage. */
+.login-video {
+  object-fit: contain;
+  object-position: center;
+  background: var(--login-page);
+}
+.login-description { white-space: pre-line; }
+.video-toggle {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid var(--login-stroke);
+  border-radius: 999px;
+  background: var(--login-demo);
+  color: var(--login-foreground);
+  backdrop-filter: blur(14px);
+  font-size: 11px;
+  cursor: pointer;
+}
+.plan-advisor {
+  width: min(100%, 650px);
+  margin: 32px auto 0;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--login-stroke);
+  border-radius: 24px;
+  background: var(--login-demo);
+  color: var(--login-foreground);
+  backdrop-filter: blur(20px);
+  text-align: left;
+}
+.advisor-heading { display: flex; align-items: center; gap: 9px; font-size: 10px; letter-spacing: .12em; }
+.plan-advisor h2 { font-size: clamp(21px, 4vw, 28px); margin: 12px 0; letter-spacing: -.035em; line-height: 1.2; }
+.plan-advisor p { font-size: 13px; line-height: 1.65; margin: 10px 0; }
+.plan-advisor label { display: block; margin: 20px 0 9px; font-size: 12px; }
+.plan-advisor textarea {
+  display: block; width: 100%; min-height: 116px; resize: vertical;
+  border: 1px solid var(--login-stroke); border-radius: 14px;
+  background: var(--login-demo); color: var(--login-foreground);
+  padding: 14px; font: inherit; font-size: 16px; line-height: 1.5;
+}
+.plan-advisor textarea:focus-visible, .advisor-submit:focus-visible, .video-toggle:focus-visible { outline: 2px solid var(--login-foreground); outline-offset: 4px; }
+.plan-advisor .advisor-note { color: var(--login-muted); font-size: 11px; }
+.advisor-submit {
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  border: 1px solid var(--login-stroke); border-radius: 999px;
+  background: var(--login-foreground); color: var(--login-page);
+  padding: 13px 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+  margin-top: 16px;
+}
+.advisor-submit:disabled { opacity: .65; cursor: progress; }
+.advisor-result { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--login-stroke); }
+.advisor-result h3 { font-size: 18px; margin: 10px 0; }
+.plans-selection { margin: 20px auto; max-width: 650px; font-size: 13px; line-height: 1.6; color: var(--login-foreground); }
+@media (max-width: 600px) { .advisor-submit { width: 100%; } }

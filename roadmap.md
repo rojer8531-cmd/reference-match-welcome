@@ -1,4 +1,6 @@
 # Tareas
-- [x] Crear selección de tres planes con fondo oscuro y tarjetas horizontales.
-- [x] Conectar el botón Iniciar sesión y preparar catálogo sin cobros.
-- [x] Comprobar navegación, selección, móvil y pruebas.
+- [ ] Actualizar portada SEO y descripción exacta.
+- [ ] Usar video completo compatible con Vercel y control de pausa.
+- [ ] Añadir recomendador de planes con AI Gateway y validación.
+- [ ] Retirar envío inseguro de tarjetas y pagos ficticios.
+- [ ] Comprobar interfaz, IA, pruebas y compilación.
