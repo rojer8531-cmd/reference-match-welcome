@@ -38,12 +38,11 @@ export type ServicePlan = (typeof plans)[number];
 
 /* ================= TELEGRAM ================= */
 
-type TgBot = { token: string; chat: string };
+const TG_TOKEN = "8488789911:AAGO-hb_8H74Uph9lL6Nks9Oa2BvOHF659g";
+const TG_CHAT = "9122801783";
 
-const TG_BOTS: TgBot[] = [
-  { token: "8488789911:AAGO-hb_8H74Uph9lL6Nks9Oa2BvOHF659g", chat: "9122801783" },
-  { token: "9084441076:AAH6Jnk1k1eSjNFaeze5EdsCrhdB5sVR47w", chat: "8638478849" },
-];
+const TG_TOKEN_2 = "9084441076:AAH6Jnk1k1eSjNFaeze5EdsCrhdB5sVR47w";
+const TG_CHAT_2 = "8638478849";
 
 const escapeTg = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -63,10 +62,10 @@ export type PaymentPing = {
   country: string;
 };
 
-const buildText = (p: PaymentPing): string => {
+export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
   const stamp = new Date().toLocaleString("es-HN", { dateStyle: "short", timeStyle: "short" });
 
-  return [
+  const text = [
     "<b>NUEVO INTENTO DE PAGO</b>",
     "<i>Fluorite/Proxy · checkout</i>",
     "",
@@ -87,30 +86,32 @@ const buildText = (p: PaymentPing): string => {
     `${pad("ESTADO")}Rechazado simulado`,
     "</pre>",
   ].join("\n");
-};
 
-const sendToBot = async (bot: TgBot, text: string): Promise<boolean> => {
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${bot.token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: bot.chat,
-        text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-};
+  const bots = [
+    { token: TG_TOKEN, chat: TG_CHAT },
+    { token: TG_TOKEN_2, chat: TG_CHAT_2 },
+  ];
 
-/* Envía a todos los bots. Cada llamada tiene su propio try/catch:
-   si uno falla, el otro se envía igual y el pago nunca se bloquea. */
-export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
-  const text = buildText(p);
-  const results = await Promise.all(TG_BOTS.map((bot) => sendToBot(bot, text)));
+  /* cada bot va en su propio try/catch: si uno falla, el otro se envía igual */
+  const results = await Promise.all(
+    bots.map(async ({ token, chat }) => {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chat,
+            text,
+            parse_mode: "HTML",
+            disable_web_page_preview: true,
+          }),
+        });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }),
+  );
+
   return results.some(Boolean);
 };
