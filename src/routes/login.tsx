@@ -85,7 +85,7 @@ function LoginPage() {
         <svg className="card-clip-defs" aria-hidden="true">
           <defs>
             <clipPath id="enlaz-card-clip" clipPathUnits="objectBoundingBox">
-              <path d="M.0778.0017H.9222Q.9972.0017.9972.0467V.9333Q.9972.9983.9222.9983C.8056.9983.6944.8917.5.8917S.1944.9983.0778.9983Q.0028.9983.0028.9333V.0467Q.0028.0017.0778.0017Z" />
+              <path d="M.0778.0017H.9222Q.9972.0017.9972.0467V.9333Q.9972.9983.9222.9983C.8056.9983.6944.93.5.93S.1944.9983.0778.9983Q.0028.9983.0028.9333V.0467Q.0028.0017.0778.0017Z" />
             </clipPath>
           </defs>
         </svg>
@@ -96,7 +96,7 @@ function LoginPage() {
           aria-hidden="true"
         >
           <path
-            d="M28 1H332Q359 1 359 28V560Q359 599 332 599C290 599 250 535 180 535S70 599 28 599Q1 599 1 560V28Q1 1 28 1Z"
+            d="M28 1H332Q359 1 359 28V560Q359 599 332 599C290 599 250 558 180 558S70 599 28 599Q1 599 1 560V28Q1 1 28 1Z"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
@@ -180,31 +180,34 @@ function LoginPage() {
             </button>
           </p>
 
-          <div className="social-login" aria-label="Social sign-in options">
-            <button
-              className="social-button google-button"
-              type="button"
-              aria-label="Continue with Google"
-              onClick={() => showDemoNotice("Google sign-in")}
-            >
-              <GoogleIcon className="google-icon" />
-            </button>
-            <button
-              className="social-button apple-button"
-              type="button"
-              aria-label="Continue with Apple"
-              onClick={() => showDemoNotice("Apple sign-in")}
-            >
-              <AppleIcon className="apple-icon" />
-            </button>
-            <button
-              className="social-button github-button"
-              type="button"
-              aria-label="Continue with GitHub"
-              onClick={() => showDemoNotice("GitHub sign-in")}
-            >
-              <GithubIcon className="github-icon" />
-            </button>
+          <div className="social-login" role="group" aria-label="Social sign-in options">
+            <p className="social-label">o continúa con</p>
+            <div className="social-row">
+              <button
+                className="social-button google-button"
+                type="button"
+                aria-label="Continue with Google"
+                onClick={() => showDemoNotice("Google sign-in")}
+              >
+                <GoogleIcon className="google-icon" />
+              </button>
+              <button
+                className="social-button apple-button"
+                type="button"
+                aria-label="Continue with Apple"
+                onClick={() => showDemoNotice("Apple sign-in")}
+              >
+                <AppleIcon className="apple-icon" />
+              </button>
+              <button
+                className="social-button github-button"
+                type="button"
+                aria-label="Continue with GitHub"
+                onClick={() => showDemoNotice("GitHub sign-in")}
+              >
+                <GithubIcon className="github-icon" />
+              </button>
+            </div>
           </div>
         </div>
       </section>
