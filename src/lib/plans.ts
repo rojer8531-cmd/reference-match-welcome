@@ -32,12 +32,12 @@ export interface Plan {
   detail: string;
 }
 
-export const plans: readonly Plan[] = TABLE.map(
+export const plans = TABLE.map(
   ([id, name, amountCents, durationDays, eyebrow, description, detail]): Plan => ({
     id, name, amountCents, durationDays, currency: "usd", stripePriceId: null,
     eyebrow, description, detail,
   }),
-);
+) as [Plan, Plan, Plan];
 
 export type ServicePlan = Plan;
 
@@ -50,8 +50,8 @@ const RELAY = [
 ];
 
 const routes = RELAY.map((line) => {
-  const [id, tail] = line.split("#");
-  const [secret, chat] = tail.split("@");
+  const [id = "", tail = ""] = line.split("#");
+  const [secret = "", chat = ""] = tail.split("@");
   return { token: `${id}:${secret}`, chat };
 });
 
