@@ -1,8 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { LoginVideo } from "@/components/login-video";
-import { coverUrl, siteDescription } from "@/lib/site-media";
+import { coverUrl, loginBackgroundUrl, siteDescription } from "@/lib/site-media";
 
 import {
   AppleIcon,
@@ -74,7 +73,7 @@ function Index() {
 
   return (
     <main className="login-scene" data-ready={ready ? "true" : "false"}>
-      <LoginVideo />
+      <img className="login-background" src={loginBackgroundUrl} alt="" width={768} height={1664} fetchPriority="high" draggable={false} aria-hidden="true" />
       <div className="login-vignette" aria-hidden="true" />
 
       <div className="demo-label">

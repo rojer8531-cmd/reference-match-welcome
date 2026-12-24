@@ -1,6 +1,4 @@
 # Tareas
-- [ ] Actualizar portada SEO y descripción exacta.
-- [ ] Usar video completo compatible con Vercel y control de pausa.
-- [ ] Añadir recomendador de planes con AI Gateway y validación.
-- [ ] Retirar envío inseguro de tarjetas y pagos ficticios.
-- [ ] Comprobar interfaz, IA, pruebas y compilación.
+- [x] Cambiar el fondo del login por la foto nocturna compatible con Vercel.
+- [x] Pulir tarjetas de cristal y quitar el asesor con IA de la pantalla.
+- [x] Comprobar acceso, selección de planes y compilación.

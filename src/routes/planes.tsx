@@ -2,7 +2,6 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check } from "lucide-react";
 import { plans, type ServicePlan } from "@/lib/plans";
-import { PlanRecommender } from "@/components/plan-recommender";
 import { coverUrl, siteDescription } from "@/lib/site-media";
 
 export const Route = createFileRoute("/planes")({
@@ -43,44 +42,24 @@ function PlansPage() {
                 className={`plan-card plan-card-${index + 1}`}
                 data-selected={isSelected}
                 aria-labelledby={`${plan.id}-title`}
-                style={{ paddingTop: 14, paddingBottom: 12 }}
               >
-                <div className="plan-identity" style={{ marginBottom: 8 }}>
+                <div className="plan-identity">
+                  <span className="plan-eyebrow">{plan.eyebrow}</span>
                   <div className="plan-price"><strong>${plan.amountCents / 100}</strong><span>USD</span></div>
-                  <h3 id={`${plan.id}-title`}>{plan.name} · {plan.durationDays} días</h3>
+                  <h2 id={`${plan.id}-title`}>{plan.name} · {plan.durationDays} días</h2>
                 </div>
                 <div className="plan-copy">
                   <p>{plan.description}</p>
-                  <ul className="plan-features" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10, width: "100%" }}>
+                  <ul className="plan-features">
                     {[`${plan.durationDays} días de servicio`, "Instalación gratuita", "Compatible con iOS y Android", "Servicio siempre actualizado", plan.detail].map((feature) => (
-                      <li
-                        key={feature}
-                        style={{ display: "flex", alignItems: "flex-start", gap: 7, width: "100%", flex: "1 1 100%" }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            width: 14,
-                            height: 14,
-                            flex: "0 0 14px",
-                            marginTop: 2,
-                            borderRadius: 999,
-                            background: "rgba(140,140,140,0.22)",
-                          }}
-                        >
-                          <Check size={9} strokeWidth={3} />
-                        </span>
-                        <span style={{ display: "block", flex: "1 1 auto", minWidth: 0, width: "auto", height: "auto" }}>
-                          {feature}
-                        </span>
+                      <li key={feature}>
+                        <span className="plan-feature-icon" aria-hidden="true"><Check size={11} strokeWidth={2.5} /></span>
+                        <span className="plan-feature-text">{feature}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="plan-action" style={{ marginTop: 12 }}>
+                <div className="plan-action">
                   <button type="button" aria-pressed={isSelected} onClick={() => setSelected(plan)}>
                     Seleccionar {isSelected && <Check size={14} />}
                   </button>
@@ -91,7 +70,6 @@ function PlansPage() {
         </section>
         <p className="plans-swipe">Desliza para explorar los tres planes <span aria-hidden="true">↔</span></p>
 
-        <PlanRecommender />
         {selected && <p className="plans-selection" role="status">Plan {selected.name} seleccionado · ${selected.amountCents / 100} USD por {selected.durationDays} días. No se ha realizado ningún cobro. Stripe aún no está conectado.</p>}
         <footer className="plans-footer"><span>iOS & Android</span><span className="plans-footer-dot" /><span>Instalación gratuita</span><span className="plans-footer-dot" /><span>Fluorite/Proxy</span></footer>
       </div>

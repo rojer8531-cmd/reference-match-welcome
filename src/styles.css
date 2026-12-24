@@ -168,7 +168,7 @@
 .login-background {
   z-index: -3;
   object-fit: cover;
-  object-position: center 62%;
+  object-position: center 76%;
   user-select: none;
 }
 
@@ -557,24 +557,26 @@
 .plans-header h1 { margin: 0; font-size: clamp(90px, 14.6vw, 180px); letter-spacing: -0.075em; font-weight: 700; line-height: 0.98; background: linear-gradient(to bottom, var(--login-foreground) 28%, color-mix(in oklch, var(--login-foreground) 78%, transparent) 66%, transparent 100%); background-clip: text; color: transparent; }
 .plans-header h1 > span { display: block; font-size: 0.56em; letter-spacing: -0.06em; line-height: 1; }
 .plans-list { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: -82px; padding: 2px 2px 24px; }
-.plan-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; min-height: 468px; padding: 31px 25px 8px; border: 1px solid color-mix(in oklch, var(--plans-highlight) 20%, transparent); border-radius: 28px; background: var(--plans-glass); backdrop-filter: blur(7px); box-shadow: inset 0 1px 2px color-mix(in oklch, var(--login-foreground) 15%, transparent), inset 0 -1px 1px color-mix(in oklch, var(--login-foreground) 12%, transparent), 0 16px 24px color-mix(in oklch, var(--plans-highlight) 7%, transparent); animation: plan-arrive 650ms both; transition: border-color 220ms, transform 220ms; }
+.plan-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; min-height: 500px; padding: 30px 26px 18px; border: 1px solid color-mix(in oklch, var(--plans-highlight) 20%, transparent); border-radius: 32px; background: linear-gradient(145deg, color-mix(in oklch, var(--login-foreground) 6%, transparent), transparent 45%), var(--plans-glass); backdrop-filter: blur(18px); box-shadow: inset 0 1px 2px color-mix(in oklch, var(--login-foreground) 15%, transparent), inset 0 -1px 1px color-mix(in oklch, var(--login-foreground) 12%, transparent), 0 16px 24px color-mix(in oklch, var(--plans-highlight) 7%, transparent); animation: plan-arrive 650ms both; transition: border-color 220ms, transform 220ms; }
 .plan-card::before { position: absolute; inset: 0; z-index: -1; border-radius: inherit; content: ""; pointer-events: none; background: radial-gradient(ellipse 26% 7% at 40% 0%, color-mix(in oklch, var(--plans-cool) 55%, transparent), transparent 95%), radial-gradient(ellipse 9% 20% at 1% 8%, color-mix(in oklch, var(--plans-warm) 24%, transparent), transparent), radial-gradient(ellipse 9% 20% at 99% 7%, color-mix(in oklch, var(--plans-warm) 24%, transparent), transparent), linear-gradient(128deg, transparent 76%, color-mix(in oklch, var(--login-foreground) 4%, transparent) 78%, transparent 80%); }
 .plan-card::after { position: absolute; bottom: -1px; left: 8%; right: 8%; height: 1px; content: ""; background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--plans-highlight) 40%, transparent), transparent); }
 .plan-card-2 { animation-delay: 90ms; }
 .plan-card-3 { animation-delay: 180ms; }
 .plan-card[data-selected="true"] { border-color: var(--plans-highlight); }
-.plan-identity { min-width: 0; padding-bottom: 23px; border-bottom: 1px solid var(--login-stroke); }
+.plan-identity { min-width: 0; padding-bottom: 22px; border-bottom: 1px solid var(--login-stroke); }
 .plan-price { display: flex; align-items: baseline; gap: 7px; }
-.plan-price strong { font-size: 46px; font-weight: 600; line-height: 1.12; letter-spacing: -0.055em; }
-.plan-price span { color: var(--login-foreground); font-size: 17px; font-weight: 500; }
-.plan-identity h3 { font-size: 11px; font-weight: 400; margin: 9px 0 0; color: var(--login-muted); }
+.plan-price strong { font-size: 60px; font-weight: 600; line-height: 1.12; letter-spacing: -0.055em; }
+.plan-price span { color: var(--login-muted); font-size: 13px; font-weight: 500; }
+.plan-eyebrow { display: block; margin-bottom: 20px; color: var(--login-muted); font-size: 9px; font-weight: 500; letter-spacing: .12em; }
+.plan-identity h2 { font-size: 15px; font-weight: 500; margin: 12px 0 0; color: var(--login-foreground); letter-spacing: -.02em; }
 .plan-copy { padding-top: 21px; flex: 1; }
-.plan-copy > p { color: var(--login-muted); margin: 0 0 21px; font-size: 11px; line-height: 1.7; min-height: 56px; }
+.plan-copy > p { color: var(--login-muted); margin: 0 0 21px; font-size: 12px; line-height: 1.7; min-height: 82px; }
 .plan-features { list-style: none; padding: 0; margin: 0 0 27px; display: grid; gap: 14px; }
-.plan-features li { display: grid; grid-template-columns: 21px minmax(0, 1fr); align-items: center; gap: 9px; font-size: 10px; color: var(--login-muted); line-height: 1.5; }
-.plan-features li > span { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: color-mix(in oklch, var(--login-foreground) 7%, transparent); color: var(--login-foreground); box-shadow: inset 0 1px 1px color-mix(in oklch, var(--login-foreground) 5%, transparent); }
-.plan-action { margin-inline: -17px; }
-.plan-action button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border: 1px solid color-mix(in oklch, var(--plans-highlight) 25%, transparent); border-radius: 999px; color: var(--login-foreground); background: var(--plans-background); font-size: 11px; font-weight: 500; cursor: pointer; box-shadow: 0 0 15px color-mix(in oklch, var(--login-foreground) 5%, transparent); transition: transform 180ms, box-shadow 180ms; }
+.plan-features li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 10px; font-size: 11px; color: var(--login-muted); line-height: 1.5; }
+.plan-feature-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in oklch, var(--login-foreground) 7%, transparent); color: var(--login-foreground); box-shadow: inset 0 1px 1px color-mix(in oklch, var(--login-foreground) 5%, transparent); }
+.plan-feature-text { min-width: 0; padding-top: 2px; }
+.plan-action { margin-top: auto; }
+.plan-action button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid color-mix(in oklch, var(--plans-highlight) 25%, transparent); border-radius: 999px; color: var(--login-foreground); background: var(--plans-background); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 0 15px color-mix(in oklch, var(--login-foreground) 5%, transparent); transition: transform 180ms, box-shadow 180ms; }
 .plan-action button:hover { box-shadow: 0 0 18px color-mix(in oklch, var(--plans-highlight) 18%, transparent); }
 .plan-action button:active { transform: scale(0.97); }
 .plan-card-2 .plan-action button { background: var(--login-foreground); color: var(--plans-background); box-shadow: 0 0 24px color-mix(in oklch, var(--login-foreground) 17%, transparent); }
@@ -595,7 +597,7 @@
   .plans-header { margin-top: 38px; }
   .plans-header h1 { font-size: clamp(76px, 23vw, 150px); }
   .plans-list { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; margin: -44px -20px 0; padding: 2px 20px 24px; scrollbar-width: none; }
-  .plan-card { flex: 0 0 min(300px, 82vw); scroll-snap-align: center; min-height: 450px; padding-top: 28px; }
+  .plan-card { flex: 0 0 min(300px, 82vw); scroll-snap-align: center; min-height: 500px; padding-top: 28px; }
   .plans-swipe { display: flex; justify-content: center; gap: 10px; margin: -5px 0 20px; font-size: 10px; color: var(--login-subtle); }
   .plans-selection { margin-top: 0; }
   .plans-footer { gap: 9px; font-size: 8px; }
