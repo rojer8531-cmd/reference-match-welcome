@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { plans, type ServicePlan } from "@/lib/plans";
 import { coverUrl, siteDescription } from "@/lib/site-media";
 
@@ -53,7 +53,7 @@ function PlansPage() {
                   <ul className="plan-features">
                     {[`${plan.durationDays} días de servicio`, "Instalación gratuita", "Compatible con iOS y Android", "Servicio siempre actualizado", plan.detail].map((feature) => (
                       <li key={feature}>
-                        <span className="plan-feature-icon" aria-hidden="true"><Check size={11} strokeWidth={2.5} /></span>
+                        <span className="plan-feature-icon" aria-hidden="true" />
                         <span className="plan-feature-text">{feature}</span>
                       </li>
                     ))}
@@ -61,7 +61,7 @@ function PlansPage() {
                 </div>
                 <div className="plan-action">
                   <button type="button" aria-pressed={isSelected} onClick={() => setSelected(plan)}>
-                    Seleccionar {isSelected && <Check size={14} />}
+                    {isSelected ? "Seleccionado" : "Seleccionar"}
                   </button>
                 </div>
               </article>
@@ -70,7 +70,6 @@ function PlansPage() {
         </section>
         <p className="plans-swipe">Desliza para explorar los tres planes <span aria-hidden="true">↔</span></p>
 
-        {selected && <p className="plans-selection" role="status">Plan {selected.name} seleccionado · ${selected.amountCents / 100} USD por {selected.durationDays} días. No se ha realizado ningún cobro. Stripe aún no está conectado.</p>}
         <footer className="plans-footer"><span>iOS & Android</span><span className="plans-footer-dot" /><span>Instalación gratuita</span><span className="plans-footer-dot" /><span>Fluorite/Proxy</span></footer>
       </div>
 
