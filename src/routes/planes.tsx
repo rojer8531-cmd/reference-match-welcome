@@ -110,9 +110,10 @@ const appearance = {
       borderRadius: "6px",
       color: "#111827",
       fontSize: "16px",
-      padding: "14px",
+      padding: "13px 14px",
       boxShadow: "none",
       backgroundColor: "transparent",
+      lineHeight: "1.2",
     },
     ".Input:focus": {
       border: "2px solid #4a90e2",
@@ -422,20 +423,24 @@ function Checkout({
 
   const lock = useRef(false);
   const brand = useRef<string | undefined>(undefined);
-  const numberRef = useRef<StripeField | null>(null);
   const elementsRef = useRef<StripeElements | null>(null);
+  const fields = useRef<{
+    number: StripeField | null;
+    expiry: StripeField | null;
+    cvc: StripeField | null;
+  }>({ number: null, expiry: null, cvc: null });
   const numHost = useRef<HTMLDivElement | null>(null);
   const expHost = useRef<HTMLDivElement | null>(null);
   const cvcHost = useRef<HTMLDivElement | null>(null);
 
-  const clearCardErr = () => { if (cardErr) setCardErr(false); };
+  /* Limpia el error solo si estaba activo (evita renders y remontajes inútiles). */
+  const clearCardErr = () => setCardErr((v) => (v ? false : v));
 
-  /* montaje de los campos, sin paquetes: Stripe.js se carga bajo demanda */
+  /* Montaje único de los campos: Stripe.js se carga bajo demanda.
+     IMPORTANTE: dependencias vacías. Si el efecto se re-ejecuta, los iframes
+     se destruyen y se pierde el foco mientras el usuario escribe. */
   useEffect(() => {
     let cancelled = false;
-    let number: StripeField | null = null;
-    let expiry: StripeField | null = null;
-    let cvc: StripeField | null = null;
 
     void (async () => {
       const client = await loadStripeJs();
@@ -449,11 +454,17 @@ function Checkout({
       const elements = client.elements({ appearance, locale: "es", wallets: { applePay: "never", googlePay: "never" } });
       elementsRef.current = elements;
 
-      number = elements.create("cardNumber", { placeholder: "1234 1234 1234 1234" });
+      const number = elements.create("cardNumber", { placeholder: "1234 1234 1234 1234", showIcon: false });
+      const expiry = elements.create("cardExpiry", { placeholder: "MM/AA" });
+      const cvc = elements.create("cardCvc", { placeholder: "CVC" });
+
+      if (cancelled) {
+        number.destroy(); expiry.destroy(); cvc.destroy();
+        return;
+      }
+
       number.mount(hostNum);
-      expiry = elements.create("cardExpiry", { placeholder: "MM/AA" });
       expiry.mount(hostExp);
-      cvc = elements.create("cardCvc", { placeholder: "CVC" });
       cvc.mount(hostCvc);
 
       number.on("focus", () => setFocus("num"));
@@ -465,27 +476,30 @@ function Checkout({
 
       number.on("change", (ev) => {
         brand.current = ev.brand;
-        if (cardErr) setCardErr(false);
+        clearCardErr();
       });
-      expiry.on("change", () => setCardErr(false));
-      cvc.on("change", () => setCardErr(false));
+      expiry.on("change", clearCardErr);
+      cvc.on("change", clearCardErr);
 
-      numberRef.current = number;
+      fields.current = { number, expiry, cvc };
       setStripe(client);
     })();
 
     return () => {
       cancelled = true;
-      number?.destroy();
-      expiry?.destroy();
-      cvc?.destroy();
-      numberRef.current = null;
+      fields.current.number?.destroy();
+      fields.current.expiry?.destroy();
+      fields.current.cvc?.destroy();
+      fields.current = { number: null, expiry: null, cvc: null };
       elementsRef.current = null;
     };
-  }, [cardErr]);
+  }, []);
 
+  /* Deshabilita los TRES campos mientras se procesa el pago. */
   useEffect(() => {
-    numberRef.current?.update({ disabled: paying });
+    fields.current.number?.update({ disabled: paying });
+    fields.current.expiry?.update({ disabled: paying });
+    fields.current.cvc?.update({ disabled: paying });
   }, [paying]);
 
   const report = (name: string, last4?: string, brandId?: string) => {
@@ -507,7 +521,8 @@ function Checkout({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!stripe || !elementsRef.current || !numberRef.current || lock.current || paying) return;
+    const numberField = fields.current.number;
+    if (!stripe || !elementsRef.current || !numberField || lock.current || paying) return;
 
     const clean = holder.trim().replace(/\s+/g, " ");
     if (clean.length < 3) {
@@ -550,7 +565,7 @@ function Checkout({
       /* Sin backend: validación real con Stripe + rechazo simulado. */
       const result = await stripe.createPaymentMethod({
         type: "card",
-        card: numberRef.current,
+        card: numberField,
         billing_details: {
           name: clean.toUpperCase(),
           address: { country: country.code === "XX" ? undefined : country.code },
@@ -686,10 +701,11 @@ function Checkout({
           <div className="px-[12px] pb-[12px]">
             <p className="mb-[7px] text-[14px] text-[#6b7280]">Información de la tarjeta</p>
 
-            <div id="f-card" className={`overflow-hidden rounded-[8px] border transition-colors ${blockClass}`}>
-              <div className="relative flex h-[47px] items-center">
-                <div className="min-w-0 flex-1 pr-[150px]" ref={numHost} />
-                <div className="pointer-events-none absolute right-[10px] top-1/2 flex -translate-y-1/2 items-center gap-[4px]">
+            <div id="f-card" className={`rounded-[8px] border transition-colors ${blockClass}`}>
+              {/* número: los iconos van EN FLUJO, no superpuestos, y no capturan clics */}
+              <div className="flex min-h-[47px] items-center">
+                <div className="min-w-0 flex-1" ref={numHost} />
+                <div className="pointer-events-none flex shrink-0 items-center gap-[4px] pl-[6px] pr-[10px]">
                   {cardErr ? (
                     <AlertCircle className="h-[19px] w-[19px] text-[#e5453c]" strokeWidth={2.1} />
                   ) : (
@@ -699,13 +715,13 @@ function Checkout({
               </div>
 
               <div className="grid grid-cols-2 border-t border-[#e5e5e5]">
-                <div id="f-exp" className="flex h-[47px] items-center border-r border-[#e5e5e5]">
-                  <div className="h-full w-full min-w-0 flex-1" ref={expHost} />
+                <div id="f-exp" className="flex min-h-[47px] items-center border-r border-[#e5e5e5]">
+                  <div className="min-w-0 flex-1" ref={expHost} />
                 </div>
 
-                <div id="f-cvc" className="relative flex h-[47px] items-center">
-                  <div className="h-full w-full min-w-0 flex-1" ref={cvcHost} />
-                  <span aria-hidden="true" className="pointer-events-none absolute right-[9px] top-1/2 -translate-y-1/2">
+                <div id="f-cvc" className="flex min-h-[47px] items-center">
+                  <div className="min-w-0 flex-1" ref={cvcHost} />
+                  <span aria-hidden="true" className="pointer-events-none flex shrink-0 items-center pl-[4px] pr-[9px]">
                     <CvcIcon />
                   </span>
                 </div>
