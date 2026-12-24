@@ -695,3 +695,50 @@
 .advisor-result { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--login-stroke); }
 .advisor-result h3 { font-size: 18px; margin: 10px 0; }
 @media (max-width: 600px) { .advisor-submit { width: 100%; } }
+
+/* Welcome: red identity, full-frame demonstration and a quiet glass finish. */
+.welcome-scene {
+  position: relative; isolation: isolate; min-height: 100svh;
+  display: grid; place-items: center; overflow: hidden;
+  padding: max(36px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+  background: var(--plans-background); color: var(--login-foreground);
+}
+.welcome-ambient {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in oklch, var(--login-brand) 10%, transparent), transparent 55%);
+}
+.welcome-shell { width: min(600px, 100%); text-align: center; animation: surface-arrive 800ms var(--motion-smooth) backwards; }
+.welcome-eyebrow { display: block; color: var(--login-subtle); font-size: 9px; letter-spacing: .24em; margin-bottom: 14px; }
+.welcome-header h1 { margin: 0; color: var(--login-brand); font-size: clamp(35px, 7vw, 62px); line-height: 1.12; letter-spacing: -.055em; font-weight: 600; }
+.welcome-header h1 span { font-weight: 400; }
+.welcome-description { max-width: 47ch; margin: 20px auto 0; color: var(--login-muted); font-size: 13px; line-height: 1.75; text-wrap: pretty; }
+.welcome-formats { margin: 12px 0 0; color: var(--login-muted); font-size: 11px; letter-spacing: .09em; }
+.welcome-demo { margin-top: 30px; }
+.welcome-demo-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 17px; }
+.welcome-demo-heading h2 { margin: 0; color: var(--login-brand); font-size: 10px; letter-spacing: .13em; font-weight: 600; white-space: nowrap; }
+.welcome-demo-line { height: 1px; flex: 1; background: var(--login-stroke); }
+.welcome-video-frame { overflow: hidden; border: 1px solid var(--login-stroke); border-radius: 22px; background: var(--plans-background); box-shadow: var(--plans-shadow); }
+.welcome-video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+.welcome-actions { margin-top: 26px; }
+.welcome-continue { display: flex; align-items: center; justify-content: center; gap: 16px; width: min(320px, 100%); min-height: 50px; margin-inline: auto; border: 1px solid var(--login-stroke); border-radius: 999px; background: var(--login-glass-sheen), var(--login-demo); color: var(--login-foreground); box-shadow: var(--shadow-button); font-size: 13px; text-decoration: none; transition: transform 350ms var(--motion-smooth), border-color 350ms ease, background-color 350ms ease; }
+.welcome-continue:hover { border-color: var(--login-brand); background-color: color-mix(in oklch, var(--login-brand) 9%, var(--login-demo)); }
+.welcome-continue:active { transform: scale(.98); }
+.welcome-continue:focus-visible { outline: 2px solid var(--login-brand); outline-offset: 5px; }
+.welcome-footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 15px; margin-top: 20px; color: var(--login-muted); font-size: 10px; }
+.welcome-footer-divider { width: 1px; height: 11px; background: var(--login-stroke); }
+.welcome-github { display: inline-flex; align-items: center; gap: 6px; }
+.welcome-github-icon { width: 15px; height: 15px; }
+@media (max-width: 600px) {
+  .welcome-scene { padding: max(28px, env(safe-area-inset-top)) 22px max(26px, env(safe-area-inset-bottom)); }
+  .welcome-header h1 { font-size: clamp(31px, 9.2vw, 48px); }
+  .welcome-description { font-size: 12px; line-height: 1.7; margin-top: 15px; }
+  .welcome-demo { margin-top: 24px; }
+  .welcome-demo-heading { gap: 10px; }
+  .welcome-demo-heading h2 { font-size: 9px; letter-spacing: .09em; }
+  .welcome-video-frame { border-radius: 17px; }
+  .welcome-actions { margin-top: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-shell { animation: none; }
+  .welcome-continue { transition: none; }
+}

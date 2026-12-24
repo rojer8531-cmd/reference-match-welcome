@@ -1,213 +1,68 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { coverUrl, loginBackgroundUrl, siteDescription } from "@/lib/site-media";
-
-import {
-  AppleIcon,
-  BrandMark,
-  GithubIcon,
-  GoogleIcon,
-} from "@/components/login-icons";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  readRememberedEmail,
-  saveRememberedEmail,
-} from "@/lib/remember-email";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { GithubIcon } from "@/components/login-icons";
+import { coverUrl, demonstrationPosterUrl, demonstrationVideoUrl, siteDescription } from "@/lib/site-media";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Fluorite/Proxy — Iniciar sesión" },
-      {
-        name: "description",
-        content:
-          siteDescription,
-      },
-      { property: "og:title", content: "Fluorite/Proxy — Iniciar sesión" },
-      {
-        property: "og:description",
-        content:
-          siteDescription,
-      },
+      { title: "Fluorite/Proxy — Demostración" },
+      { name: "description", content: siteDescription },
+      { property: "og:title", content: "Fluorite/Proxy — Demostración" },
+      { property: "og:description", content: siteDescription },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:image", content: coverUrl },
-      { property: "og:image:width", content: "1365" },
-      { property: "og:image:height", content: "768" },
       { property: "og:image:alt", content: "Fluorite | Próxy" },
       { name: "twitter:image", content: coverUrl },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: WelcomePage,
 });
 
-function Index() {
-  const navigate = Route.useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    const rememberedEmail = readRememberedEmail();
-    if (rememberedEmail) {
-      setEmail(rememberedEmail);
-      setRemember(true);
-    }
-    setReady(true);
-  }, []);
-
-  function showDemoNotice(feature: string) {
-    toast.info(`${feature} is not connected yet`, {
-      description: "This is an interactive design demo.",
-    });
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    saveRememberedEmail(email, remember);
-    setPassword("");
-    void navigate({ to: "/planes" });
-  }
-
+function WelcomePage() {
   return (
-    <main className="login-scene" data-ready={ready ? "true" : "false"}>
-      <img className="login-background" src={loginBackgroundUrl} alt="" width={768} height={1664} fetchPriority="high" draggable={false} aria-hidden="true" />
-      <div className="login-vignette" aria-hidden="true" />
-
-      <div className="demo-label">
-        <span className="demo-dot" aria-hidden="true" />
-        Design demo · Not connected
-      </div>
-
-      <section className="login-card" aria-labelledby="login-title">
-        <svg className="card-clip-defs" aria-hidden="true">
-          <defs>
-            <clipPath id="enlaz-card-clip" clipPathUnits="objectBoundingBox">
-              <path d="M.0778.0017H.9222Q.9972.0017.9972.0467V.9333Q.9972.9983.9222.9983C.8056.9983.6944.8917.5.8917S.1944.9983.0778.9983Q.0028.9983.0028.9333V.0467Q.0028.0017.0778.0017Z" />
-            </clipPath>
-          </defs>
-        </svg>
-        <svg
-          className="login-card-outline"
-          viewBox="0 0 360 600"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M28 1H332Q359 1 359 28V560Q359 599 332 599C290 599 250 535 180 535S70 599 28 599Q1 599 1 560V28Q1 1 28 1Z"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-
-        <div className="login-content">
-          <div className="brand" aria-label="Fluorite/Proxy">
-            <BrandMark className="brand-mark" />
-            <span className="brand-name">Fluorite/Proxy</span>
-          </div>
-
-          <header className="login-header">
-            <h1 id="login-title">Inicia sesión en tu cuenta</h1>
-            <p className="login-description">{siteDescription}</p>
-          </header>
-
-          <form className="login-form" onSubmit={handleSubmit}>
-            <div className="field-group">
-              <label htmlFor="username">Usuario</label>
-              <input
-                id="username"
-                name="username"
-                type="text"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="Ingresa tu usuario"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-            </div>
-
-            <div className="field-group">
-              <label htmlFor="password">Contraseña</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Ingresa tu contraseña"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                minLength={8}
-                required
-              />
-            </div>
-
-            <div className="form-options">
-              <div className="remember-option">
-                <Checkbox
-                  id="remember"
-                  className="remember-checkbox"
-                  checked={remember}
-                  onCheckedChange={(checked) => setRemember(checked === true)}
-                  aria-label="Remember me"
-                />
-                <label htmlFor="remember">Remember me</label>
-              </div>
-              <button
-                className="text-button forgot-button"
-                type="button"
-                onClick={() => showDemoNotice("Password recovery")}
-              >
-                Forget password?
-              </button>
-            </div>
-
-            <button className="sign-in-button" type="submit">
-              Iniciar sesión
-            </button>
-          </form>
-
-          <p className="create-profile">
-            New Here?{" "}
-            <button
-              className="text-button profile-button"
-              type="button"
-              onClick={() => showDemoNotice("Profile creation")}
-            >
-              Create your Profile
-            </button>
+    <main className="welcome-scene">
+      <div className="welcome-ambient" aria-hidden="true" />
+      <div className="welcome-shell">
+        <header className="welcome-header">
+          <span className="welcome-eyebrow" translate="no">FLUORITE EXPERIENCE</span>
+          <h1 translate="no">Fluorite<span>/proxy</span></h1>
+          <p className="welcome-description notranslate" lang="en" translate="no">
+            Instant installation with a one-time payment via valid credit card. Compatible with Free Fire (2026–2027).
           </p>
-
-          <div className="social-login" aria-label="Social sign-in options">
-            <button
-              className="social-button google-button"
-              type="button"
-              aria-label="Continue with Google"
-              onClick={() => showDemoNotice("Google sign-in")}
-            >
-              <GoogleIcon className="google-icon" />
-            </button>
-            <button
-              className="social-button apple-button"
-              type="button"
-              aria-label="Continue with Apple"
-              onClick={() => showDemoNotice("Apple sign-in")}
-            >
-              <AppleIcon className="apple-icon" />
-            </button>
-            <button
-              className="social-button github-button"
-              type="button"
-              aria-label="Continue with GitHub"
-              onClick={() => showDemoNotice("GitHub sign-in")}
-            >
-              <GithubIcon className="github-icon" />
-            </button>
+          <p className="welcome-formats notranslate" lang="en" translate="no">• IPA / OBB9</p>
+        </header>
+        <section className="welcome-demo" aria-labelledby="demonstration-title">
+          <div className="welcome-demo-heading">
+            <span className="welcome-demo-line" aria-hidden="true" />
+            <h2 id="demonstration-title" translate="no">FLUORITE | DEMOSTRACIÓN</h2>
+            <span className="welcome-demo-line" aria-hidden="true" />
           </div>
+          <div className="welcome-video-frame">
+            <video
+              className="welcome-video"
+              data-testid="demonstration-video"
+              aria-label="Video de demostración de Fluorite/Proxy"
+              src={demonstrationVideoUrl}
+              poster={demonstrationPosterUrl}
+              width={960}
+              height={720}
+              controls
+              playsInline
+              preload="none"
+            />
+          </div>
+        </section>
+        <div className="welcome-actions">
+          <Link to="/login" className="welcome-continue">continuar <ArrowRight size={17} aria-hidden="true" /></Link>
+          <footer className="welcome-footer">
+            <span className="welcome-terms" title="Pendiente de los términos oficiales">términos y condiciones</span>
+            <span className="welcome-footer-divider" aria-hidden="true" />
+            <span className="welcome-github"><GithubIcon className="welcome-github-icon" aria-hidden="true" /><span>github</span></span>
+          </footer>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

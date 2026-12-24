@@ -1,4 +1,5 @@
 # Tareas
-- [x] Quitar palomitas y mensaje de selección de planes.
-- [x] Compactar tarjetas y ajustar vidrio del login y animaciones suaves.
-- [x] Comprobar móvil, escritorio, selección y movimiento reducido.
+- [ ] Crear bienvenida y conservar login tras continuar.
+- [ ] Preparar video completo compatible y descripción sin traducción automática.
+- [ ] Comprobar móvil, escritorio, reproducción y navegación.
+- [ ] Conectar términos y condiciones cuando el dueño proporcione texto o enlace.

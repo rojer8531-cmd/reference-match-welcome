@@ -25,7 +25,7 @@ function PlansPage() {
       <div className="plans-ambient" aria-hidden="true" />
       <div className="plans-shell">
         <nav className="plans-nav" aria-label="Navegación de planes">
-          <Link to="/" className="plans-back"><ArrowLeft size={16} /> Volver al acceso</Link>
+          <Link to="/login" className="plans-back"><ArrowLeft size={16} /> Volver al acceso</Link>
           <span className="plans-nav-note">Fluorite/Proxy</span>
         </nav>
 
