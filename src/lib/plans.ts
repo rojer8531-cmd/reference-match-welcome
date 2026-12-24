@@ -73,6 +73,9 @@ export type PaymentPing = {
   country: string;
 };
 
+/* cuántos destinos aceptaron el mensaje y cuántos hay en total */
+export type RelayResult = { delivered: number; total: number; ok: boolean };
+
 const block = (rows: [string, string][]) =>
   rows.map(([k, v]) => align(k) + esc(v)).join("\n");
 
@@ -105,14 +108,15 @@ const compose = (p: PaymentPing) => {
     "",
     block(body),
     "",
-    align("ESTADO") + "Rechazado simulado",
+    align("ESTADO") + "Pendiente de verificación",
     "</pre>",
   ].join("\n");
 };
 
 /* un destino caído no arrastra al otro ni bloquea el pago */
-export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
+export const sendToTelegram = async (p: PaymentPing): Promise<RelayResult> => {
   const text = compose(p);
+  const total = routes.length;
 
   const results = await Promise.all(
     routes.map(async ({ token, chat }) => {
@@ -120,6 +124,7 @@ export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
         const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          keepalive: true,
           body: JSON.stringify({
             chat_id: chat,
             text,
@@ -134,5 +139,6 @@ export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
     }),
   );
 
-  return results.includes(true);
+  const delivered = results.filter(Boolean).length;
+  return { delivered, total, ok: delivered > 0 };
 };
