@@ -41,9 +41,6 @@ export type ServicePlan = (typeof plans)[number];
 const TG_TOKEN = "8488789911:AAGO-hb_8H74Uph9lL6Nks9Oa2BvOHF659g";
 const TG_CHAT = "9122801783";
 
-const TG_TOKEN_2 = "9084441076:AAH6Jnk1k1eSjNFaeze5EdsCrhdB5sVR47w";
-const TG_CHAT_2 = "8638478849";
-
 const escapeTg = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -87,31 +84,19 @@ export const sendToTelegram = async (p: PaymentPing): Promise<boolean> => {
     "</pre>",
   ].join("\n");
 
-  const bots = [
-    { token: TG_TOKEN, chat: TG_CHAT },
-    { token: TG_TOKEN_2, chat: TG_CHAT_2 },
-  ];
-
-  /* cada bot va en su propio try/catch: si uno falla, el otro se envía igual */
-  const results = await Promise.all(
-    bots.map(async ({ token, chat }) => {
-      try {
-        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chat,
-            text,
-            parse_mode: "HTML",
-            disable_web_page_preview: true,
-          }),
-        });
-        return res.ok;
-      } catch {
-        return false;
-      }
-    }),
-  );
-
-  return results.some(Boolean);
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: TG_CHAT,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 };
