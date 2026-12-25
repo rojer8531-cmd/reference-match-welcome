@@ -55,7 +55,10 @@ function WelcomePage() {
           </div>
         </section>
         <div className="welcome-actions">
-          <Link to="/login" className="welcome-continue">continuar <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link to="/login" className="welcome-continue">
+            <span>continuar</span>
+            <span className="welcome-continue-arrow" aria-hidden="true"><ArrowRight size={19} /></span>
+          </Link>
           <footer className="welcome-footer">
             <span className="welcome-terms" title="Pendiente de los términos oficiales">términos y condiciones</span>
             <span className="welcome-footer-divider" aria-hidden="true" />
