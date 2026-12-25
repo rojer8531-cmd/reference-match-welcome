@@ -1,5 +1,4 @@
 # Tareas
-- [ ] Crear bienvenida y conservar login tras continuar.
-- [ ] Preparar video completo compatible y descripción sin traducción automática.
-- [ ] Comprobar móvil, escritorio, reproducción y navegación.
+- [x] Mejorar bienvenida y sustituir demostración por el nuevo video completo.
+- [x] Comprobar móvil, escritorio, reproducción y continuar hacia el login.
 - [ ] Conectar términos y condiciones cuando el dueño proporcione texto o enlace.

@@ -1,5 +1,5 @@
-import demonstration from "@/assets/fluorite-demonstration.mp4.asset.json";
-import demonstrationPoster from "@/assets/fluorite-demonstration-poster.jpg.asset.json";
+import demonstration from "@/assets/fluorite-gameplay.mp4.asset.json";
+import demonstrationPoster from "@/assets/fluorite-gameplay-poster.jpg.asset.json";
 import city from "@/assets/fluorite-city.png.asset.json";
 import cover from "@/assets/fluorite-cover.png.asset.json";
 import video from "@/assets/fluorite-login.mp4.asset.json";

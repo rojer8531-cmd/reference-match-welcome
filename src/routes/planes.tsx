@@ -47,7 +47,7 @@ const COUNTRIES: Country[] = [
   { code: "XX", name: "Otro país", dial: "" },
 ];
 
-const FALLBACK_COUNTRY = COUNTRIES[0];
+const FALLBACK_COUNTRY: Country = { code: "HN", name: "Honduras", dial: "504" };
 
 const findCountry = (code?: string) => COUNTRIES.find((c) => c.code === code) ?? null;
 

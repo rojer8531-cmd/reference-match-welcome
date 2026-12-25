@@ -46,7 +46,7 @@ function WelcomePage() {
               aria-label="Video de demostración de Fluorite/Proxy"
               src={demonstrationVideoUrl}
               poster={demonstrationPosterUrl}
-              width={960}
+              width={1564}
               height={720}
               controls
               playsInline
